@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -26,24 +26,28 @@ export default function LoginPage() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [appKind, setAppKind] = useState<"customer" | "business" | "admin" | null>(null);
 
-  function redirectByRole(role: string) {
+  const redirectByRole = useCallback((role: string) => {
     const host = window.location.hostname;
     const currentApp = host === "admin.qtoo.in" ? "admin" : host === "business.qtoo.in" ? "business" : "customer";
 
     if (currentApp === "business" && role === "BUSINESS_ADMIN") router.replace("/business-admin");
     else if (currentApp === "admin" && role === "SUPER_ADMIN") router.replace("/admin");
-    else if (currentApp === "customer" && role === "CUSTOMER") router.replace("/");
+    else if (currentApp === "customer" && role === "CUSTOMER") {
+      const requested = new URLSearchParams(window.location.search).get("next");
+      const safeNext = requested?.startsWith("/") && !requested.startsWith("//") ? requested : "/";
+      router.replace(safeNext);
+    }
     else if (currentApp === "customer" && role === "DELIVERY_STAFF") router.replace("/delivery");
     else if (currentApp === "admin" && role === "EMPLOYEE") router.replace("/admin/workspace");
     else {
       setUser(null);
       setMessage("This account can only be used in its own Qtoo app.");
     }
-  }
+  }, [router]);
 
   useEffect(() => {
     const host = window.location.hostname;
-    setAppKind(host === "admin.qtoo.in" ? "admin" : host === "business.qtoo.in" ? "business" : "customer");
+    window.setTimeout(() => setAppKind(host === "admin.qtoo.in" ? "admin" : host === "business.qtoo.in" ? "business" : "customer"), 0);
 
     async function checkSession() {
       try {
@@ -68,7 +72,7 @@ export default function LoginPage() {
     }
 
     checkSession();
-  }, []);
+  }, [redirectByRole]);
 
   async function handleLogin(
     event: React.FormEvent<HTMLFormElement>

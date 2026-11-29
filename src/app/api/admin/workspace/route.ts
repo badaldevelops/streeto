@@ -90,7 +90,7 @@ export async function POST(request: Request) {
   const createAccess: Record<string, { module: string; capability: "add" | "edit" | "manage" }> = {
     department: { module: "departments", capability: "manage" }, role: { module: "roles", capability: "manage" },
     employee: { module: "employees", capability: "add" }, ticket: { module: "tickets", capability: "add" },
-    ticketComment: { module: "tickets", capability: "edit" }, refund: { module: "refunds", capability: "add" }, task: { module: "tasks", capability: "add" },
+    ticketComment: { module: "tickets", capability: "edit" }, ticketReply: { module: "tickets", capability: "edit" }, refund: { module: "refunds", capability: "add" }, task: { module: "tasks", capability: "add" },
   };
   const permission = createAccess[body.resource];
   if (!permission || !hasAdminPermission(actor, permission.module, permission.capability)) return NextResponse.json({ error: "You do not have permission to add this record." }, { status: 403 });
@@ -157,6 +157,15 @@ export async function POST(request: Request) {
       if (!ticket) return NextResponse.json({ error: "Ticket not found." }, { status: 404 });
       created = await prisma.ticketComment.create({ data: { ticketId, authorId: actor.id, body: comment, isInternal: true } });
       entity = "TicketComment"; id = (created as { id: string }).id;
+    } else if (body.resource === "ticketReply") {
+      const ticketId = text(body.ticketId, 100);
+      const reply = text(body.body, 4000);
+      if (!ticketId || !reply) return NextResponse.json({ error: "Ticket and reply are required." }, { status: 400 });
+      const ticket = await prisma.supportTicket.findUnique({ where: { id: ticketId }, select: { id: true, status: true, source: true } });
+      if (!ticket || ticket.source !== "CUSTOMER") return NextResponse.json({ error: "Customer support request not found." }, { status: 404 });
+      if (["RESOLVED", "CLOSED"].includes(ticket.status)) return NextResponse.json({ error: "Reopen the request before replying to it." }, { status: 409 });
+      created = await prisma.ticketComment.create({ data: { ticketId, authorId: actor.id, body: reply, isInternal: false } });
+      entity = "TicketReply"; id = (created as { id: string }).id;
     } else if (body.resource === "task") {
       const title = text(body.title, 180);
       if (!title) return NextResponse.json({ error: "Task title is required." }, { status: 400 });

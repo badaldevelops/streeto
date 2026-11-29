@@ -112,13 +112,14 @@ export default function Home() {
             <p className="mt-1 text-xs font-medium text-gray-400">
               Good food. Less wait. Pick up from local outlets.
             </p>
-            <a href="mailto:info@qtoo.com" className="mt-2 inline-block text-xs font-bold text-orange-700 hover:text-orange-800">Support · info@qtoo.com</a>
+            <Link href="/support" className="mt-2 inline-block text-xs font-bold text-orange-700 hover:text-orange-800">Help & support</Link><span className="ml-2 text-xs text-gray-400">·</span><a href="mailto:info@qtoo.com" className="ml-2 inline-block text-xs font-bold text-orange-700 hover:text-orange-800">info@qtoo.com</a>
           </div>
 
           <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs font-bold text-gray-600 sm:justify-end">
             <Link href="/terms" className="hover:text-orange-700">Terms</Link>
             <Link href="/privacy" className="hover:text-orange-700">Privacy</Link>
             <Link href="/refunds" className="hover:text-orange-700">Cancellation & refunds</Link>
+            <Link href="/support" className="hover:text-orange-700">Help & support</Link>
             <Link href="/business-app" className="hover:text-orange-700">Qtoo Business app</Link>
             <p className="w-full text-gray-400 sm:w-auto">© 2026 Qtoo</p>
           </div>

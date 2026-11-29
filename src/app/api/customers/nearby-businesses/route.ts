@@ -138,6 +138,7 @@ export async function GET(request: Request) {
           select: {
             id: true,
             name: true,
+            isOpen: true,
           },
         },
 
@@ -201,6 +202,7 @@ export async function GET(request: Request) {
 
           companyId: outlet.company.id,
           companyName: outlet.company.name,
+          isOpen: outlet.company.isOpen,
 
           businessType: outlet.businessType,
           foodType: outlet.foodType,
