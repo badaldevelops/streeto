@@ -543,6 +543,12 @@ export default function AdminPage() {
           </div>
 
           <div className="admin-management-grid">
+            <button type="button" onClick={() => router.push("/admin/workspace")} className="admin-management-card">
+              <div className="admin-management-icon">🧭</div>
+              <h2 className="admin-management-title">Company Operations</h2>
+              <p className="admin-management-description">Employees, departments, roles, support tickets, refund requests, tasks and audit history.</p>
+              <div className="admin-management-footer"><span>Open Operations Workspace</span><span>→</span></div>
+            </button>
             {/* OUTLETS */}
             <button
               type="button"

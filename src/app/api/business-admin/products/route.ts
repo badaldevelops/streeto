@@ -695,6 +695,7 @@ export async function DELETE(request: Request) {
     }
 
     const body = (await request.json()) as any;
+    const action = body.action === "delete" ? "delete" : "deactivate";
 
     const productId =
       typeof body.productId === "string"

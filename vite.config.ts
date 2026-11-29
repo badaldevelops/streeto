@@ -6,7 +6,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 
 const qtooApp = process.env.QTOO_APP ?? "customer";
 const appDir = path.resolve(`.qtoo-app-build/${qtooApp}`);
-const standaloneWorkerConfig = qtooApp === "customer" ? undefined : (workerConfig) => {
+const standaloneWorkerConfig = qtooApp === "customer" ? undefined : (workerConfig: any) => {
   workerConfig.name = qtooApp === "business" ? "streeto-business" : "streeto-admin";
   workerConfig.domains = [qtooApp === "business" ? "business.qtoo.in" : "admin.qtoo.in"];
   workerConfig.workersDev = true;

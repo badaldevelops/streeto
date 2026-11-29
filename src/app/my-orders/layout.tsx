@@ -1,8 +1,9 @@
 import { requireRole } from "@/lib/route-access";
+import type { ReactNode } from "react";
 
 export default async function MyOrdersLayout({
   children,
-}: LayoutProps<"/my-orders">) {
+}: { children: ReactNode }) {
   await requireRole("CUSTOMER");
   return children;
 }
