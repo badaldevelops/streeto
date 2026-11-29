@@ -23,7 +23,7 @@ await copy("globals.css");
 if (app === "customer") {
   await copy("layout.tsx");
   await copy("api");
-  for (const route of ["page.tsx", "error.tsx", "business", "business-app", "checkout", "delivery", "forgot-password", "login", "my-orders", "profile", "register", "reset-password", "privacy", "refunds", "terms"]) {
+  for (const route of ["page.tsx", "error.tsx", "business", "business-app", "checkout", "delivery", "forgot-password", "login", "my-orders", "profile", "register", "reset-password", "support", "privacy", "refunds", "terms"]) {
     try { await copy(route); } catch (error) { if (error.code !== "ENOENT") throw error; }
   }
 } else {
