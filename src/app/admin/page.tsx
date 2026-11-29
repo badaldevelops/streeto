@@ -85,6 +85,10 @@ export default function AdminPage() {
           !meData.authenticated ||
           meData.user?.role !== "SUPER_ADMIN"
         ) {
+          if (meData.user?.role === "EMPLOYEE") {
+            router.replace("/admin/workspace");
+            return;
+          }
           const destination = meData.user?.role === "BUSINESS_ADMIN"
             ? "https://business.qtoo.in/business-admin"
             : meData.user?.role === "DELIVERY_STAFF"

@@ -154,6 +154,52 @@ export async function getCashfreeOrder(config: CashfreeConfig, orderId: string) 
   };
 }
 
+export type CashfreeRefund = {
+  refund_id?: string;
+  cf_refund_id?: string;
+  refund_status?: string;
+  refund_arn?: string;
+  refund_amount?: number;
+  order_id?: string;
+};
+
+export async function createCashfreeRefund(
+  config: CashfreeConfig,
+  input: { orderId: string; refundId: string; amount: number; note: string }
+): Promise<CashfreeRefund> {
+  const response = await fetch(`${cashfreeBaseUrl(config.mode)}/orders/${encodeURIComponent(input.orderId)}/refunds`, {
+    method: "POST",
+    headers: cashfreeHeaders(config),
+    body: JSON.stringify({
+      refund_amount: input.amount,
+      refund_id: input.refundId,
+      refund_note: input.note.slice(0, 100),
+      refund_speed: "STANDARD",
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const payload = await response.json().catch(() => null) as CashfreeRefund | CashfreeRefund[] | null;
+  if (!response.ok) throw new Error(getCashfreeErrorMessage(payload));
+  const refund = Array.isArray(payload) ? payload[0] : payload;
+  if (!refund || refund.refund_id !== input.refundId || typeof refund.refund_status !== "string") {
+    throw new Error("Cashfree refund response could not be verified.");
+  }
+  return refund;
+}
+
+export async function getCashfreeRefund(config: CashfreeConfig, orderId: string, refundId: string): Promise<CashfreeRefund> {
+  const response = await fetch(`${cashfreeBaseUrl(config.mode)}/orders/${encodeURIComponent(orderId)}/refunds/${encodeURIComponent(refundId)}`, {
+    headers: cashfreeHeaders(config),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const payload = await response.json().catch(() => null) as CashfreeRefund | null;
+  if (!response.ok) throw new Error(getCashfreeErrorMessage(payload));
+  if (!payload || payload.refund_id !== refundId || typeof payload.refund_status !== "string") {
+    throw new Error("Cashfree refund status could not be verified.");
+  }
+  return payload;
+}
+
 export async function verifyCashfreeWebhook(
   secret: string,
   rawBody: string,

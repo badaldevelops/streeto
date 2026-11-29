@@ -34,6 +34,7 @@ export default function LoginPage() {
     else if (currentApp === "admin" && role === "SUPER_ADMIN") router.replace("/admin");
     else if (currentApp === "customer" && role === "CUSTOMER") router.replace("/");
     else if (currentApp === "customer" && role === "DELIVERY_STAFF") router.replace("/delivery");
+    else if (currentApp === "admin" && role === "EMPLOYEE") router.replace("/admin/workspace");
     else {
       setUser(null);
       setMessage("This account can only be used in its own Qtoo app.");
@@ -89,7 +90,7 @@ export default function LoginPage() {
           expectedRole: appKind === "business"
             ? "BUSINESS_ADMIN"
             : appKind === "admin"
-              ? "SUPER_ADMIN"
+              ? ["SUPER_ADMIN", "EMPLOYEE"]
               : ["CUSTOMER", "DELIVERY_STAFF"],
         }),
       });
@@ -217,7 +218,7 @@ export default function LoginPage() {
         >
           <div>
             <label className="mb-1 block text-sm font-bold text-gray-800">
-              Email
+              {appKind === "admin" ? "Email or Employee ID" : "Email"}
             </label>
 
             <input

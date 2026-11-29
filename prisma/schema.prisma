@@ -81,6 +81,10 @@ model User {
   role                UserRole
   isActive            Boolean                    @default(true)
   sessionVersion      Int                        @default(0)
+  failedLoginAttempts Int                        @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  mustChangePassword  Boolean                    @default(false)
   createdAt           DateTime                   @default(now())
   updatedAt           DateTime                   @updatedAt
   companyId           String?
@@ -94,6 +98,7 @@ model User {
   pushSubscriptions   BusinessPushSubscription[]
   nativePushTokens    BusinessNativePushToken[]
   passwordResetTokens PasswordResetToken[]
+  loginEvents         UserLoginEvent[]
   employeeProfile    Employee?
   customerTickets    SupportTicket[] @relation("TicketCustomer")
   assignedTickets    SupportTicket[] @relation("TicketAssignee")
@@ -118,6 +123,19 @@ model PasswordResetToken {
 
   @@index([userId, createdAt])
   @@index([expiresAt])
+}
+
+model UserLoginEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  success   Boolean
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }
 
 model BusinessPushSubscription {
@@ -518,6 +536,7 @@ enum UserRole {
   BUSINESS_ADMIN
   CUSTOMER
   DELIVERY_STAFF
+  EMPLOYEE
 }
 
 enum BusinessVerificationStatus {

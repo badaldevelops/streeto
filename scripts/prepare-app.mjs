@@ -40,7 +40,7 @@ if (app === "customer") {
   await writeFile(path.join(appDir, "page.tsx"), rootPage);
   const routeSet = app === "business"
     ? ["business-login", "login", "business-register", "business-admin", "forgot-password", "reset-password"]
-    : ["login", "admin", "forgot-password", "reset-password"];
+      : ["login", "admin", "forgot-password", "reset-password"];
   for (const route of routeSet) await copy(route);
   const routeLayout = app === "business" ? "business-admin/layout.tsx" : "admin/layout.tsx";
   const routeLayoutContent = "export default function AppRoleLayout({ children }: { children: React.ReactNode }) { return children; }\n";

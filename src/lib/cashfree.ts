@@ -3,6 +3,8 @@ import {
   createCashfreeOrder,
   getCashfreeVendor,
   getCashfreeOrder,
+  createCashfreeRefund,
+  getCashfreeRefund,
   saveCashfreeVendor,
   verifyCashfreeWebhook,
 } from "./cashfree-core";
@@ -36,6 +38,18 @@ export async function fetchCashfreeOrder(orderId: string) {
   const config = getConfig();
   if (!config) throw new Error("Cashfree credentials are not configured.");
   return getCashfreeOrder(config, orderId);
+}
+
+export async function initiateCashfreeRefund(input: Parameters<typeof createCashfreeRefund>[1]) {
+  const config = getConfig();
+  if (!config) throw new Error("Cashfree credentials are not configured.");
+  return createCashfreeRefund(config, input);
+}
+
+export async function fetchCashfreeRefund(orderId: string, refundId: string) {
+  const config = getConfig();
+  if (!config) throw new Error("Cashfree credentials are not configured.");
+  return getCashfreeRefund(config, orderId, refundId);
 }
 
 export async function validateCashfreeWebhook(

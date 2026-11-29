@@ -12,26 +12,32 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
   email?: string;
+      employeeCode?: string;
       password?: string;
       expectedRole?: string | string[];
 };
-    const { email, password } = body;
+    const identifier = (body.employeeCode ?? body.email)?.trim() ?? "";
+    const password = body.password;
 
-    if (!email?.trim() || !password) {
+    if (!identifier || !password) {
       return NextResponse.json(
-        { error: "Email and password are required." },
+        { error: "Employee ID or email and password are required." },
         { status: 400 }
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: {
-        email: email.trim().toLowerCase(),
-      },
+    const normalizedEmail = identifier.includes("@") ? identifier.toLowerCase() : null;
+    const user = normalizedEmail
+      ? await prisma.user.findUnique({ where: { email: normalizedEmail },
       include: {
         company: { select: { isActive: true, verificationStatus: true } },
+        employeeProfile: { select: { employeeCode: true, status: true } },
       },
-    });
+      })
+      : await prisma.user.findFirst({ where: { employeeProfile: { employeeCode: identifier } }, include: {
+        company: { select: { isActive: true, verificationStatus: true } },
+        employeeProfile: { select: { employeeCode: true, status: true } },
+      } });
 
     if (!user || !user.passwordHash) {
       // Burn comparable time so response timing does not reveal
@@ -43,16 +49,36 @@ export async function POST(request: Request) {
       );
     }
 
+    if (user.role === "EMPLOYEE" && user.lockedUntil && user.lockedUntil > new Date()) {
+      return NextResponse.json({ error: "Too many failed attempts. Please wait before trying again." }, { status: 423 });
+    }
+
     const passwordMatch = await bcrypt.compare(
   password,
   user.passwordHash
 );
 
     if (!passwordMatch) {
+      if (user.role === "EMPLOYEE") {
+        const failedLoginAttempts = user.failedLoginAttempts + 1;
+        const lockedUntil = failedLoginAttempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : null;
+        await prisma.$transaction([
+          prisma.user.update({ where: { id: user.id }, data: { failedLoginAttempts, lockedUntil } }),
+          prisma.userLoginEvent.create({ data: { userId: user.id, success: false, ipAddress: request.headers.get("cf-connecting-ip")?.slice(0, 64) ?? null, userAgent: request.headers.get("user-agent")?.slice(0, 300) ?? null } }),
+        ]);
+      }
       return NextResponse.json(
         { error: "Invalid email or password." },
         { status: 401 }
       );
+    }
+
+    if (user.role === "EMPLOYEE" && user.mustChangePassword) {
+      return NextResponse.json({ error: "Set your account password first using the secure password reset link sent to your registered email." }, { status: 403 });
+    }
+
+    if (user.role === "EMPLOYEE" && (!user.isActive || user.employeeProfile?.status !== "ACTIVE")) {
+      return NextResponse.json({ error: "This employee account is inactive. Contact Qtoo administration." }, { status: 403 });
     }
 
     const expectedRoles = body.expectedRole === undefined
@@ -83,6 +109,12 @@ export async function POST(request: Request) {
           select: { sessionVersion: true },
         })).sessionVersion
       : user.sessionVersion;
+    if (user.role === "EMPLOYEE") {
+      await prisma.$transaction([
+        prisma.user.update({ where: { id: user.id }, data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: new Date() } }),
+        prisma.userLoginEvent.create({ data: { userId: user.id, success: true, ipAddress: request.headers.get("cf-connecting-ip")?.slice(0, 64) ?? null, userAgent: request.headers.get("user-agent")?.slice(0, 300) ?? null } }),
+      ]);
+    }
     const sessionToken = await createSession(user.id, sessionVersion);
 
     const response = NextResponse.json({
@@ -93,6 +125,7 @@ export async function POST(request: Request) {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        employeeCode: user.employeeProfile?.employeeCode ?? null,
       },
     });
 

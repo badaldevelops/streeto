@@ -26,10 +26,21 @@ export async function getCurrentUser() {
       email: true,
       phone: true,
       role: true,
+      isActive: true,
       companyId: true,
       sessionVersion: true,
       company: {
         select: { isActive: true },
+      },
+      employeeProfile: {
+        select: {
+          id: true,
+          employeeCode: true,
+          status: true,
+          city: true,
+          area: true,
+          role: { select: { name: true, permissions: true, isActive: true } },
+        },
       },
     },
   });
@@ -37,7 +48,8 @@ export async function getCurrentUser() {
   if (
     !user ||
     user.sessionVersion !== session.sessionVersion ||
-    (user.role === "BUSINESS_ADMIN" && !user.company?.isActive)
+    (user.role === "BUSINESS_ADMIN" && !user.company?.isActive) ||
+    (user.role === "EMPLOYEE" && (!user.isActive || user.employeeProfile?.status !== "ACTIVE"))
   ) return null;
   return {
     id: user.id,
@@ -46,5 +58,6 @@ export async function getCurrentUser() {
     phone: user.phone,
     role: user.role,
     companyId: user.companyId,
+    employee: user.employeeProfile,
   };
 }

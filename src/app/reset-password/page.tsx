@@ -4,19 +4,17 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export default function ResetPasswordPage() {
-  const [token, setToken] = useState("");
+  const [token] = useState(() => typeof window === "undefined" ? "" : window.location.hash.slice(1));
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [loginUrl, setLoginUrl] = useState("/login");
+  const [error, setError] = useState(() => typeof window !== "undefined" && !window.location.hash.slice(1) ? "This reset link is missing or expired. Request a new one." : "");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const resetToken = window.location.hash.slice(1);
-    setToken(resetToken);
-    if (resetToken) window.history.replaceState(null, "", window.location.pathname);
-    else setError("This reset link is missing or expired. Request a new one.");
-  }, []);
+    if (token) window.history.replaceState(null, "", window.location.pathname);
+  }, [token]);
 
   async function resetPassword(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,6 +42,7 @@ export default function ResetPasswordPage() {
         return;
       }
       setMessage(data.message || "Your password has been changed. You can now log in.");
+      setLoginUrl(typeof data.loginUrl === "string" ? data.loginUrl : "/login");
       setPassword("");
       setConfirmPassword("");
     } catch {
@@ -68,7 +67,7 @@ export default function ResetPasswordPage() {
           {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
           {!message && <button type="submit" disabled={loading || !token} className="min-h-12 w-full rounded-xl bg-gradient-to-r from-orange-500 to-red-500 px-4 py-3 font-extrabold text-white disabled:opacity-50">{loading ? "Saving…" : "Save new password"}</button>}
         </form>
-        {message && <Link href="/login" className="mt-5 block text-center text-sm font-bold text-orange-700 underline underline-offset-2">Go to login</Link>}
+        {message && <Link href={loginUrl} className="mt-5 block text-center text-sm font-bold text-orange-700 underline underline-offset-2">Go to login</Link>}
         {error && <Link href="/forgot-password" className="mt-5 block text-center text-sm font-bold text-orange-700 underline underline-offset-2">Request a new reset link</Link>}
       </section>
     </main>

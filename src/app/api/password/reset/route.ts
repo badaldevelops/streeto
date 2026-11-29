@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     const tokenHash = await hashToken(body.token);
     const resetToken = await prisma.passwordResetToken.findUnique({
       where: { tokenHash },
-      select: { id: true, userId: true, expiresAt: true, usedAt: true },
+      select: { id: true, userId: true, expiresAt: true, usedAt: true, user: { select: { role: true } } },
     });
     const now = new Date();
     if (!resetToken || resetToken.usedAt || resetToken.expiresAt <= now) {
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
 
         await tx.user.update({
           where: { id: resetToken.userId },
-          data: { passwordHash, sessionVersion: { increment: 1 } },
+          data: { passwordHash, sessionVersion: { increment: 1 }, failedLoginAttempts: 0, lockedUntil: null, mustChangePassword: false },
         });
         await tx.passwordResetToken.updateMany({
           where: { userId: resetToken.userId, id: { not: resetToken.id }, usedAt: null },
@@ -55,7 +55,8 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    return NextResponse.json({ success: true, message: "Your password has been changed. You can now log in." });
+    const loginUrl = resetToken.user.role === "EMPLOYEE" ? "https://admin.qtoo.in/login" : "/login";
+    return NextResponse.json({ success: true, message: "Your password has been changed. You can now log in.", loginUrl });
   } catch (error) {
     console.error("Password reset failed:", error instanceof Error ? error.name : "unknown");
     return NextResponse.json({ error: "Unable to change your password right now. Please try again." }, { status: 500 });

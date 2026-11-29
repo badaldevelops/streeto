@@ -48,16 +48,19 @@ export async function GET(request: Request) {
         email: true,
         phone: true,
         role: true,
+        isActive: true,
         companyId: true,
         sessionVersion: true,
         company: { select: { isActive: true } },
+        employeeProfile: { select: { id: true, employeeCode: true, status: true, role: { select: { name: true, permissions: true, isActive: true } } } },
       },
     });
 
     if (
       !user ||
       user.sessionVersion !== session.sessionVersion ||
-      (user.role === "BUSINESS_ADMIN" && !user.company?.isActive)
+      (user.role === "BUSINESS_ADMIN" && !user.company?.isActive) ||
+      (user.role === "EMPLOYEE" && (!user.isActive || user.employeeProfile?.status !== "ACTIVE"))
     ) {
       return unauthenticatedResponse();
     }
@@ -71,6 +74,7 @@ export async function GET(request: Request) {
         phone: user.phone,
         role: user.role,
         companyId: user.companyId,
+        employee: user.employeeProfile,
       },
     });
   } catch (error) {
