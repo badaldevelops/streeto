@@ -68,6 +68,14 @@ next-env.d.ts
 /get-foodies.js
 /get-shivam.js
 /output/
+/android/app/google-services.json
+/.android-build-tools/
+/android/app/build/
+/android/build/
+/android/local.properties
+/android/keystore.properties
+/android/*.jks
+/android/*.keystore
 /package-lock.backup.json
 /package-lock.old.json
 /ts-json-test.ts

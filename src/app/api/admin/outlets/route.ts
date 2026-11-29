@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const startedAt = performance.now();
   try {
     const user = await getCurrentUser();
 
@@ -20,7 +21,47 @@ export async function GET() {
       );
     }
 
-    const outlets = await prisma.outlet.findMany({
+    const url = new URL(request.url);
+    if (url.searchParams.get("summary") === "1") {
+      const [allCities, activeCities] = await Promise.all([
+        prisma.outlet.groupBy({ by: ["city"], _count: { _all: true }, orderBy: { city: "asc" } }),
+        prisma.outlet.groupBy({ by: ["city"], where: { isActive: true }, _count: { _all: true } }),
+      ]);
+      const activeCounts = new Map(activeCities.map((entry) => [entry.city ?? "", entry._count._all]));
+      const cities = allCities.map((entry) => ({
+        city: entry.city?.trim() || "City not set",
+        total: entry._count._all,
+        active: activeCounts.get(entry.city ?? "") ?? 0,
+      }));
+      return NextResponse.json({
+        success: true,
+        cities,
+        totalOutlets: allCities.reduce((total, entry) => total + entry._count._all, 0),
+        totalActive: activeCities.reduce((total, entry) => total + entry._count._all, 0),
+      }, { headers: {
+        "Cache-Control": "private, no-store",
+        "Server-Timing": `total;dur=${(performance.now() - startedAt).toFixed(1)}`,
+      } });
+    }
+
+    const cityParam = url.searchParams.get("city")?.trim();
+    const pageSizeValue = Number(url.searchParams.get("limit") ?? 40);
+    const pageSize = Number.isFinite(pageSizeValue)
+      ? Math.min(100, Math.max(1, Math.floor(pageSizeValue)))
+      : 40;
+    const cursorId = url.searchParams.get("cursor")?.trim();
+    const cityNotSet = cityParam?.toLowerCase() === "city not set";
+    const where = cityParam
+      ? cityNotSet
+        ? { OR: [{ city: null }, { city: "" }] }
+        : { city: { equals: cityParam, mode: "insensitive" as const } }
+      : undefined;
+
+    const [rows, totalCount] = await Promise.all([
+      prisma.outlet.findMany({
+      ...(where ? { where } : {}),
+      ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+      take: pageSize + 1,
       orderBy: [
         {
           company: {
@@ -30,6 +71,7 @@ export async function GET() {
         {
           name: "asc",
         },
+        { id: "asc" },
       ],
       include: {
         company: {
@@ -50,6 +92,7 @@ export async function GET() {
           orderBy: {
             name: "asc",
           },
+          take: 10,
         },
         _count: {
           select: {
@@ -59,12 +102,21 @@ export async function GET() {
           },
         },
       },
-    });
+      }),
+      where ? prisma.outlet.count({ where }) : Promise.resolve(undefined),
+    ]);
+    const hasMore = rows.length > pageSize;
+    const outlets = hasMore ? rows.slice(0, pageSize) : rows;
 
     return NextResponse.json({
       success: true,
       outlets,
-    });
+      ...(totalCount === undefined ? {} : { totalCount }),
+      nextCursor: hasMore ? outlets[outlets.length - 1]?.id ?? null : null,
+    }, { headers: {
+      "Cache-Control": "private, no-store",
+      "Server-Timing": `total;dur=${(performance.now() - startedAt).toFixed(1)}`,
+    } });
   } catch (error) {
     console.error("Super Admin outlets error:", error);
 
@@ -106,50 +158,12 @@ export async function DELETE(request: Request) {
     const outletId = typeof body.outletId === "string" ? body.outletId.trim() : "";
     if (!outletId) return NextResponse.json({ error: "Outlet ID is required." }, { status: 400 });
 
-    await prisma.$transaction(async (tx) => {
-      const outlet = await tx.outlet.findUnique({ where: { id: outletId }, select: { id: true } });
-      if (!outlet) throw new Error("OUTLET_NOT_FOUND");
-
-      const orders = await tx.order.findMany({ where: { outletId }, select: { id: true } });
-      const orderIds = orders.map((order) => order.id);
-      const payoutRequests = await tx.outletPayoutRequest.findMany({ where: { outletId }, select: { id: true } });
-      const payoutRequestIds = payoutRequests.map((request) => request.id);
-
-      await tx.delivery.deleteMany({ where: { orderId: { in: orderIds } } });
-      await tx.orderItem.deleteMany({ where: { orderId: { in: orderIds } } });
-      await tx.payment.deleteMany({ where: { orderId: { in: orderIds } } });
-      await tx.payment.updateMany({
-        where: { outletPayoutRequestId: { in: payoutRequestIds } },
-        data: { outletPayoutRequestId: null },
-      });
-      await tx.outletRating.deleteMany({ where: { outletId } });
-      await tx.order.deleteMany({ where: { id: { in: orderIds } } });
-      await tx.outletPayoutRequest.deleteMany({ where: { id: { in: payoutRequestIds } } });
-      await tx.user.updateMany({
-        where: { outletId, role: "DELIVERY_STAFF" },
-        data: { outletId: null, isActive: false, sessionVersion: { increment: 1 } },
-      });
-      await tx.user.updateMany({ where: { outletId }, data: { outletId: null } });
-      await tx.outletProduct.deleteMany({ where: { outletId } });
-      await tx.outlet.delete({ where: { id: outletId } });
-    }, { isolationLevel: "Serializable" });
-
-    return NextResponse.json({ success: true, message: "Outlet permanently deleted." });
+    const result = await prisma.outlet.updateMany({ where: { id: outletId }, data: { isActive: false } });
+    if (result.count === 0) return NextResponse.json({ error: "Outlet not found." }, { status: 404 });
+    return NextResponse.json({ success: true, message: "Outlet deactivated. Its orders and financial records have been preserved." });
   } catch (error) {
     console.error("Super Admin delete outlet error:", error);
-    if (error instanceof Error && error.message === "OUTLET_NOT_FOUND") {
-      return NextResponse.json({ error: "Outlet not found." }, { status: 404 });
-    }
-    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2034") {
-      return NextResponse.json({ error: "The outlet changed while it was being deleted. Please try again." }, { status: 409 });
-    }
-    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2003") {
-      return NextResponse.json(
-        { error: "A linked outlet record could not be removed. Please retry the delete." },
-        { status: 409 }
-      );
-    }
-    return NextResponse.json({ error: "Unable to delete outlet." }, { status: 500 });
+    return NextResponse.json({ error: "Unable to deactivate outlet." }, { status: 500 });
   }
 }
 

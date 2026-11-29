@@ -107,28 +107,13 @@ export default function AdminOrdersPage() {
     useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     async function loadOrders() {
       try {
-        const meResponse = await fetch("/api/me");
-
-        if (!meResponse.ok) {
-          router.replace("/login");
-          return;
-        }
-
-        const meData = await meResponse.json();
-
-        if (
-          !meData.authenticated ||
-          meData.user?.role !== "SUPER_ADMIN"
-        ) {
-          router.replace("/");
-          return;
-        }
-
         const [ordersResponse, staffResponse] =
           await Promise.all([
             fetch("/api/admin-orders"),
@@ -158,6 +143,7 @@ export default function AdminOrdersPage() {
         }
 
         setOrders(ordersData.orders || []);
+        setNextCursor(typeof ordersData.nextCursor === "string" ? ordersData.nextCursor : null);
         setDeliveryStaff(
           staffData.deliveryStaff || []
         );
@@ -171,6 +157,25 @@ export default function AdminOrdersPage() {
 
     loadOrders();
   }, [router]);
+
+  async function loadMoreOrders() {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const response = await fetch(`/api/admin-orders?cursor=${encodeURIComponent(nextCursor)}`);
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "Unable to load more orders.");
+        return;
+      }
+      setOrders((current) => [...current, ...(data.orders || [])]);
+      setNextCursor(typeof data.nextCursor === "string" ? data.nextCursor : null);
+    } catch {
+      setError("Unable to load more orders.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   async function assignDelivery(
     orderId: string
@@ -589,6 +594,14 @@ export default function AdminOrdersPage() {
           ))}
 
         </div>
+
+        {nextCursor && !error && (
+          <div className="mt-8 flex justify-center">
+            <button type="button" onClick={() => void loadMoreOrders()} disabled={loadingMore} className="min-h-11 rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-bold text-gray-800 transition hover:bg-gray-50 disabled:opacity-60">
+              {loadingMore ? "Loading…" : "Load more orders"}
+            </button>
+          </div>
+        )}
 
       </div>
     </main>

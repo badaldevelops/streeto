@@ -28,7 +28,12 @@ model Company {
   products                 Product[]
   users                    User[]
   pushSubscriptions        BusinessPushSubscription[]
+  nativePushTokens         BusinessNativePushToken[]
   commissionCollections    CommissionCollection[]
+
+  @@index([verificationStatus, verificationSubmittedAt])
+  @@index([isActive, createdAt])
+  @@index([foodLicenseExpiry])
 }
 
 model Outlet {
@@ -61,6 +66,9 @@ model Outlet {
   company              Company               @relation(fields: [companyId], references: [id])
   outletProducts       OutletProduct[]
   users                User[]
+
+  @@index([city, name, id])
+  @@index([companyId, isActive])
 }
 
 model User {
@@ -83,7 +91,12 @@ model User {
   company             Company?                   @relation(fields: [companyId], references: [id])
   outlet              Outlet?                    @relation(fields: [outletId], references: [id])
   pushSubscriptions   BusinessPushSubscription[]
+  nativePushTokens    BusinessNativePushToken[]
   passwordResetTokens PasswordResetToken[]
+
+  @@index([role, createdAt])
+  @@index([companyId, role])
+  @@index([outletId, role])
 }
 
 model PasswordResetToken {
@@ -107,6 +120,20 @@ model BusinessPushSubscription {
   userId    String
   companyId String
   createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([userId])
+}
+
+model BusinessNativePushToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  companyId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
@@ -187,6 +214,11 @@ model Order {
   items                 OrderItem[]
   payment               Payment?
   rating                OutletRating?
+
+  @@index([createdAt, id])
+  @@index([status, createdAt])
+  @@index([outletId, createdAt])
+  @@index([customerId, createdAt])
 }
 
 model OutletRating {
@@ -241,6 +273,9 @@ model Payment {
   outletPayoutRequest   OutletPayoutRequest? @relation(fields: [outletPayoutRequestId], references: [id], onDelete: SetNull)
 
   @@index([outletPayoutRequestId])
+  @@index([status, createdAt])
+  @@index([method, status, createdAt])
+  @@index([outletPayoutStatus, createdAt])
 }
 
 model OutletPayoutRequest {

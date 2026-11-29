@@ -3,14 +3,21 @@ import { getCurrentUser } from "@/lib/auth";
 import { decryptOwnerAadhaar } from "@/lib/business-kyc";
 import { prisma } from "@/lib/prisma";
 
-export async function GET() {
+export async function GET(request: Request) {
   const admin = await getCurrentUser();
   if (!admin) return NextResponse.json({ error: "Please login first." }, { status: 401 });
   if (admin.role !== "SUPER_ADMIN") return NextResponse.json({ error: "Access denied." }, { status: 403 });
 
   try {
-    const requests = await prisma.company.findMany({
-      where: { verificationStatus: "PENDING" },
+    const url = new URL(request.url);
+    const cursorId = url.searchParams.get("cursor")?.trim();
+    const pageSize = 20;
+    const pendingWhere = { verificationStatus: "PENDING" as const };
+    const [rows, totalCount] = await Promise.all([
+      prisma.company.findMany({
+      where: pendingWhere,
+      ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+      take: pageSize + 1,
       select: {
         id: true,
         name: true,
@@ -28,10 +35,15 @@ export async function GET() {
         outlets: {
           select: { id: true, name: true, city: true, locality: true, address: true, phone: true, foodType: true },
           orderBy: { createdAt: "asc" },
+          take: 10,
         },
       },
-      orderBy: { verificationSubmittedAt: "asc" },
-    });
+      orderBy: [{ verificationSubmittedAt: "asc" }, { id: "asc" }],
+      }),
+      prisma.company.count({ where: pendingWhere }),
+    ]);
+    const hasMore = rows.length > pageSize;
+    const requests = hasMore ? rows.slice(0, pageSize) : rows;
 
     const safeRequests = await Promise.all(requests.map(async (request) => {
       let aadhaarNumber: string | null = null;
@@ -46,7 +58,11 @@ export async function GET() {
       return { ...safeRequest, aadhaarNumber };
     }));
 
-    return NextResponse.json({ requests: safeRequests }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({
+      requests: safeRequests,
+      totalCount,
+      nextCursor: hasMore ? requests[requests.length - 1]?.id ?? null : null,
+    }, { headers: { "Cache-Control": "private, no-store" } });
     } catch {
     console.error("Business verification requests could not be loaded.");
     return NextResponse.json({ error: "Unable to load verification requests." }, { status: 500 });

@@ -119,6 +119,7 @@ export default function Home() {
             <Link href="/terms" className="hover:text-orange-700">Terms</Link>
             <Link href="/privacy" className="hover:text-orange-700">Privacy</Link>
             <Link href="/refunds" className="hover:text-orange-700">Cancellation & refunds</Link>
+            <Link href="/business-app" className="hover:text-orange-700">Qtoo Business app</Link>
             <p className="w-full text-gray-400 sm:w-auto">© 2026 Qtoo</p>
           </div>
         </div>

@@ -37,12 +37,6 @@ type Outlet = {
   };
 };
 
-function normalizeCity(value: string) {
-  return decodeURIComponent(value)
-    .trim()
-    .toLowerCase();
-}
-
 export default function AdminCityOutletsPage() {
   const params = useParams();
 
@@ -56,6 +50,9 @@ export default function AdminCityOutletsPage() {
   }, [cityParam]);
 
   const [outlets, setOutlets] = useState<Outlet[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedLocality, setSelectedLocality] = useState("");
@@ -68,7 +65,7 @@ export default function AdminCityOutletsPage() {
         setError("");
 
         const response = await fetch(
-          "/api/admin/outlets",
+          `/api/admin/outlets?city=${encodeURIComponent(cityParam)}&limit=40`,
           {
             method: "GET",
             credentials: "include",
@@ -87,20 +84,10 @@ export default function AdminCityOutletsPage() {
           return;
         }
 
-        const allOutlets: Outlet[] =
-          data.outlets || [];
-
-        const selectedCity =
-          normalizeCity(cityParam);
-
-        const cityOutlets =
-          allOutlets.filter((outlet) => {
-            return (
-              normalizeCity(outlet.city?.trim() || "City not set") === selectedCity
-            );
-          });
-
+        const cityOutlets: Outlet[] = data.outlets || [];
         setOutlets(cityOutlets);
+        setNextCursor(typeof data.nextCursor === "string" ? data.nextCursor : null);
+        setTotalCount(typeof data.totalCount === "number" ? data.totalCount : cityOutlets.length);
         setSelectedLocality("");
       } catch (error) {
         console.error(
@@ -120,6 +107,25 @@ export default function AdminCityOutletsPage() {
       loadOutlets();
     }
   }, [cityParam]);
+
+  async function loadMoreOutlets() {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const response = await fetch(`/api/admin/outlets?city=${encodeURIComponent(cityParam)}&limit=40&cursor=${encodeURIComponent(nextCursor)}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "Unable to load more outlets.");
+        return;
+      }
+      setOutlets((current) => [...current, ...(data.outlets || [])]);
+      setNextCursor(typeof data.nextCursor === "string" ? data.nextCursor : null);
+    } catch {
+      setError("Unable to load more outlets.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   const localities = useMemo(
     () => Array.from(new Set(outlets.map((outlet) => outlet.locality?.trim()).filter((locality): locality is string => Boolean(locality)))).sort((a, b) => a.localeCompare(b)),
@@ -158,7 +164,7 @@ export default function AdminCityOutletsPage() {
 
   async function deleteOutlet(outlet: Outlet) {
     const confirmed = window.confirm(
-      `Permanently delete "${outlet.name}" and all of its orders, payments, ratings and settlement records? This cannot be undone.`
+      `Deactivate "${outlet.name}"? Its order, payment and settlement history will be kept.`
     );
     if (!confirmed) return;
 
@@ -175,7 +181,7 @@ export default function AdminCityOutletsPage() {
         alert(data.error || "Unable to delete outlet.");
         return;
       }
-      setOutlets((current) => current.filter((item) => item.id !== outlet.id));
+      setOutlets((current) => current.map((item) => item.id === outlet.id ? { ...item, isActive: false } : item));
     } catch (actionError) {
       console.error("Delete outlet error:", actionError);
       alert("Something went wrong while deleting the outlet.");
@@ -262,8 +268,7 @@ export default function AdminCityOutletsPage() {
               </h1>
 
               <p className="mt-2 text-gray-600">
-                {visibleOutlets.length}{" "}
-                {visibleOutlets.length === 1
+                {visibleOutlets.length}{selectedLocality ? " shown" : ` of ${totalCount}`} {visibleOutlets.length === 1
                   ? "outlet"
                   : "outlets"}{" "}
                 {selectedLocality && selectedLocality !== "__unset" ? `in ${selectedLocality}, ` : "in "}{cityName}.
@@ -476,9 +481,9 @@ export default function AdminCityOutletsPage() {
                       type="button"
                       onClick={() => deleteOutlet(outlet)}
                       disabled={outletActionId === outlet.id}
-                      className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-100 disabled:opacity-60"
+                      className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-bold text-gray-700 hover:bg-gray-100 disabled:opacity-60"
                     >
-                      Delete permanently
+                      Deactivate outlet
                     </button>
                   </div>
 
@@ -486,6 +491,14 @@ export default function AdminCityOutletsPage() {
               );
             })}
 
+          </div>
+        )}
+
+        {nextCursor && !selectedLocality && (
+          <div className="mt-7 flex justify-center">
+            <button type="button" onClick={() => void loadMoreOutlets()} disabled={loadingMore} className="rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-bold text-gray-800 disabled:opacity-60">
+              {loadingMore ? "Loading…" : "Load more outlets"}
+            </button>
           </div>
         )}
 

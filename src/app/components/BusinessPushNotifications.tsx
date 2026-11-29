@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { enableOrderSounds } from "@/lib/order-notifications";
 import { VAPID_PUBLIC_KEY } from "@/lib/push-vapid-public";
 
@@ -96,8 +97,14 @@ export function prepareBusinessAlertsFromGesture() {
 export default function BusinessPushNotifications({ isOpen }: { isOpen: boolean }) {
   const [state, setState] = useState<SetupState>("checking");
   const [message, setMessage] = useState("");
+  const [isNative, setIsNative] = useState(false);
 
   useEffect(() => {
+    setIsNative(Capacitor.isNativePlatform());
+  }, []);
+
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) return;
     let cancelled = false;
     let gestureUsed = false;
     async function restoreSubscription() {
@@ -171,6 +178,8 @@ export default function BusinessPushNotifications({ isOpen }: { isOpen: boolean 
       window.removeEventListener("keydown", onFirstGesture);
     };
   }, [isOpen]);
+
+  if (isNative) return null;
 
   let guidance = "";
   if (state === "checking") guidance = "Checking this device’s alert setup…";

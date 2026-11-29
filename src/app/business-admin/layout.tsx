@@ -1,4 +1,5 @@
 import BusinessAdminOrderAlerts from "@/app/components/BusinessAdminOrderAlerts";
+import NativeBusinessPushNotifications from "@/app/components/NativeBusinessPushNotifications";
 import { requireRole } from "@/lib/route-access";
 
 export default async function BusinessAdminLayout({
@@ -8,6 +9,7 @@ export default async function BusinessAdminLayout({
   return (
     <>
       <BusinessAdminOrderAlerts />
+      <NativeBusinessPushNotifications />
       {children}
     </>
   );

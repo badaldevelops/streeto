@@ -127,6 +127,7 @@ export default function CustomerStatus() {
         </button>
         {accountOpen && (
           <div role="menu" aria-label="Account menu" className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-gray-100 bg-white p-2 shadow-xl">
+            <a role="menuitem" href="/my-orders" onClick={() => setAccountOpen(false)} className="block rounded-xl px-4 py-3 text-sm font-bold text-gray-800 hover:bg-orange-50">My Orders</a>
             <a role="menuitem" href="/profile" onClick={() => setAccountOpen(false)} className="block rounded-xl px-4 py-3 text-sm font-bold text-gray-800 hover:bg-orange-50">Profile</a>
             <button role="menuitem" type="button" onClick={handleLogout} className="block w-full rounded-xl px-4 py-3 text-left text-sm font-bold text-gray-800 hover:bg-orange-50">Logout</button>
             <a role="menuitem" href="mailto:info@qtoo.com" className="block rounded-xl px-4 py-3 text-sm font-bold text-gray-800 hover:bg-orange-50">

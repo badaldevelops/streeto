@@ -89,6 +89,13 @@ function getStatusLabel(status: string) {
   return labels[status] || status;
 }
 
+function getStatusTone(status: string) {
+  if (status === "CANCELLED" || status === "FAILED") return "border-red-200 bg-red-50 text-red-700";
+  if (status === "COMPLETED" || status === "DELIVERED" || status === "PAID") return "border-emerald-200 bg-emerald-50 text-emerald-800";
+  if (status === "PENDING" || status === "PAYMENT_PENDING") return "border-amber-200 bg-amber-50 text-amber-800";
+  return "border-orange-200 bg-orange-50 text-orange-800";
+}
+
 function getStatusMessage(status: string, orderType: string) {
   if (status === "PLACED") {
     return "Your order has been received.";
@@ -348,46 +355,33 @@ export default function MyOrdersPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#fffaf5] px-3 py-5 sm:px-6 sm:py-10 lg:px-8">
-      <div className="mx-auto max-w-5xl">
+    <main className="min-h-screen bg-[#f8f7f4] px-3 py-5 sm:px-6 sm:py-9 lg:px-8">
+      <div className="mx-auto max-w-4xl">
         {/* HEADER */}
-        <div className="mb-5 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
-          <div>
+        <div className="mb-5 rounded-3xl border border-gray-200 bg-white p-5 shadow-sm sm:mb-7 sm:flex sm:items-center sm:justify-between sm:p-7">
+          <div className="min-w-0">
             <a
               href="/"
-              className="inline-flex items-center gap-2 text-sm font-extrabold text-orange-600 transition hover:text-red-600"
+              className="inline-flex items-center gap-2 text-sm font-bold text-emerald-800 transition hover:text-emerald-950"
             >
-              ← Back to Menu
+              <span aria-hidden="true">←</span> Back to menu
             </a>
 
-            <h1 className="mt-4 text-3xl font-black tracking-tight text-gray-950 sm:mt-6 sm:text-5xl">
+            <h1 className="mt-4 text-3xl font-black tracking-tight text-gray-950 sm:text-4xl">
               My Orders
             </h1>
 
             {customer && (
-              <p className="mt-2 text-sm font-medium text-gray-500">
-                {customer.name} · {customer.phone}
+              <p className="mt-1 text-sm font-medium text-gray-600">
+                Order history for {customer.name}
               </p>
             )}
-            <p className="mt-2 text-xs font-medium text-gray-500">Showing orders from the last 48 hours.</p>
+            <p className="mt-1 text-sm text-gray-500">Your orders from the past 7 days</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 rounded-2xl border border-orange-100 bg-white px-4 py-3 shadow-sm">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50">
-                🛍️
-              </span>
-
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">
-                  Total Orders
-                </p>
-
-                <p className="text-lg font-black text-gray-950">
-                  {orders.length}
-                </p>
-              </div>
-            </div>
+          <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-900 sm:mt-0">
+            <span aria-hidden="true">🧾</span>
+            {orders.length} {orders.length === 1 ? "order" : "orders"}
           </div>
         </div>
 
@@ -406,29 +400,24 @@ export default function MyOrdersPage() {
 
         {/* EMPTY */}
         {!error && orders.length === 0 && (
-          <div className="rounded-[24px] border border-orange-100 bg-white p-6 text-center shadow-lg shadow-orange-100/30 sm:rounded-[30px] sm:p-16">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-orange-100 text-4xl">
-              🛒
+          <div className="rounded-3xl border border-gray-200 bg-white px-6 py-12 text-center shadow-sm sm:px-12 sm:py-16">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-3xl">
+              🧾
             </div>
 
-            <p className="mt-6 text-xs font-black uppercase tracking-[0.18em] text-orange-500">
-              Nothing here yet
-            </p>
-
-            <h2 className="mt-2 text-2xl font-black text-gray-950">
+            <h2 className="mt-5 text-2xl font-black text-gray-950">
               No orders yet
             </h2>
 
-            <p className="mx-auto mt-2 max-w-md text-sm font-medium leading-6 text-gray-500">
-              Explore local businesses, choose something delicious,
-              and place your first order.
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-600">
+              Orders you place will appear here for the next 7 days.
             </p>
 
             <a
               href="/"
-              className="mt-7 inline-flex rounded-2xl bg-gradient-to-r from-orange-500 to-red-500 px-7 py-3.5 text-sm font-black text-white shadow-lg shadow-orange-200 transition hover:-translate-y-0.5"
+              className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-800 px-6 py-3 text-sm font-extrabold text-white transition hover:bg-emerald-900"
             >
-              Explore Food →
+              Browse menu <span className="ml-2" aria-hidden="true">→</span>
             </a>
           </div>
         )}
@@ -438,32 +427,35 @@ export default function MyOrdersPage() {
           {orders.map((order) => (
             <article
               key={order.id}
-              className="overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-lg shadow-orange-100/25 sm:rounded-[30px] sm:shadow-xl"
+              className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-md sm:rounded-3xl"
             >
-              {/* ORDER HEADER */}
-              <div className="border-b border-orange-100 bg-gradient-to-r from-white to-orange-50/60 p-4 sm:p-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    {order.type === "DELIVERY" && <>
-                      <p className="text-xs font-black uppercase tracking-[0.16em] text-orange-500">Order Number</p>
-                      <h2 className="mt-1 text-xl font-black text-gray-950">{order.orderNumber}</h2>
-                    </>}
-
-                    <p className="mt-1 text-xs font-medium text-gray-500">
-                      {formatDate(order.createdAt)}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    <span className="rounded-full bg-orange-100 px-3 py-1.5 text-xs font-black text-orange-700">
-                      {order.type === "DELIVERY" ? "🚚 Delivery" : order.type === "DINE_IN" ? "🍽️ Dine In" : "🏪 Self Receive"}
+              <details>
+                <summary className="group flex cursor-pointer list-none items-center gap-3 p-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700 sm:gap-4 sm:p-5">
+                  <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-xl">
+                    {order.type === "DELIVERY" ? "🚚" : order.type === "DINE_IN" ? "🍽️" : "🛍️"}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="font-extrabold text-gray-950">Order #{order.orderNumber}</span>
+                      <span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${getStatusTone(order.payment?.status === "PENDING" ? "PENDING" : order.status)}`}>
+                        {order.payment?.status === "PENDING" ? "Payment pending" : getStatusLabel(order.status)}
+                      </span>
                     </span>
+                    <span className="mt-1 block truncate text-sm text-gray-600">
+                      {order.outlet?.name || (order.type === "DELIVERY" ? "Delivery order" : "Qtoo order")} · {formatDate(order.createdAt)}
+                    </span>
+                    <span className="mt-1 block text-xs font-medium text-gray-500">
+                      {order.type === "DELIVERY" ? "Delivery" : order.type === "DINE_IN" ? "Dine in" : "Pickup"} · {order.items.length} {order.items.length === 1 ? "item" : "items"}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block text-lg font-black text-gray-950">₹{order.total}</span>
+                    <span className="mt-1 block text-xs font-bold text-emerald-800 group-open:hidden">View details</span>
+                    <span className="mt-1 hidden text-xs font-bold text-emerald-800 group-open:block">Hide details</span>
+                  </span>
+                </summary>
 
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-5 p-4 sm:p-6">
+              <div className="space-y-5 border-t border-gray-100 p-4 sm:p-6">
                 {/* SELF RECEIVE QUEUE */}
                 {(order.type === "SELF_RECEIVE" || order.type === "DINE_IN") &&
                   order.payment?.status === "PAID" &&
@@ -711,6 +703,7 @@ export default function MyOrdersPage() {
                   </div>
                 </div>
               </div>
+              </details>
             </article>
           ))}
         </div>

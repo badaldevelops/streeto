@@ -2,7 +2,8 @@
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 
-export async function GET(request: Request) {
+export async function GET() {
+  const startedAt = performance.now();
   try {
     const user = await getCurrentUser();
 
@@ -30,39 +31,33 @@ export async function GET(request: Request) {
     const endOfToday = new Date();
     endOfToday.setHours(23, 59, 59, 999);
 
-    const todayOrders = await prisma.order.findMany({
-      where: {
-        createdAt: {
-          gte: startOfToday,
-          lte: endOfToday,
+    const todayOrderFilter = { createdAt: { gte: startOfToday, lte: endOfToday } };
+    const dbStartedAt = performance.now();
+    const [todayOrderCount, sales, onlineOrders, offlineOrders, totalOutlets] = await Promise.all([
+      prisma.order.count({ where: todayOrderFilter }),
+      prisma.order.aggregate({ where: todayOrderFilter, _sum: { total: true } }),
+      prisma.payment.count({
+        where: {
+          method: { in: ["ONLINE", "UPI"] },
+          status: "PAID",
+          order: todayOrderFilter,
         },
-      },
-      select: {
-        id: true,
-        type: true,
-        total: true,
-      },
-    });
+      }),
+      prisma.order.count({ where: { ...todayOrderFilter, type: "COUNTER" } }),
+      prisma.outlet.count(),
+    ]);
+    const dbDuration = performance.now() - dbStartedAt;
 
-    const todaysOrders = todayOrders.length;
-
-    const todaysSales = todayOrders.reduce(
-      (total, order) => total + order.total,
-      0
-    );
-
-    const onlineOrders = todayOrders.length;
-
-const offlineOrders = 0;
     return NextResponse.json({
       success: true,
       stats: {
-        todaysOrders,
-        todaysSales,
+        todaysOrders: todayOrderCount,
+        todaysSales: sales._sum.total ?? 0,
         onlineOrders,
         offlineOrders,
+        totalOutlets,
       },
-    });
+    }, { headers: { "Cache-Control": "private, no-store", "Server-Timing": `db;dur=${dbDuration.toFixed(1)}, total;dur=${(performance.now() - startedAt).toFixed(1)}` } });
   } catch (error) {
     console.error("Admin stats error:", error);
 

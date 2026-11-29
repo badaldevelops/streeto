@@ -2,6 +2,7 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { env } from "cloudflare:workers";
 import { prisma } from "@/lib/prisma";
 import { VAPID_PUBLIC_KEY } from "@/lib/push-vapid-public";
+import { sendNativeBusinessOrderPush } from "@/lib/business-fcm";
 
 const vapidSubject = "https://qtoo.in";
 
@@ -30,19 +31,15 @@ export async function sendNewOrderPush(
 
   const privateKey = (env as typeof env & { VAPID_PRIVATE_KEY?: string })
     .VAPID_PRIVATE_KEY;
-  if (!privateKey) {
-    console.error("Business order push is not configured: VAPID_PRIVATE_KEY is missing.");
-    return;
-  }
+  if (privateKey) {
+    try {
+      const subscriptions = await prisma.businessPushSubscription.findMany({
+        where: { companyId },
+        select: { id: true, endpoint: true, p256dh: true, auth: true },
+      });
 
-  try {
-    const subscriptions = await prisma.businessPushSubscription.findMany({
-      where: { companyId },
-      select: { id: true, endpoint: true, p256dh: true, auth: true },
-    });
-
-    await Promise.allSettled(
-      subscriptions.map(async (saved) => {
+      await Promise.allSettled(
+        subscriptions.map(async (saved) => {
         if (!allowedPushEndpoint(saved.endpoint)) return;
 
         const subscription = {
@@ -58,7 +55,7 @@ export async function sendNewOrderPush(
                 title: "New Qtoo order",
                 body: `Payment received. Order #${order.orderNumber} · ₹${order.total.toFixed(0)} is confirmed.`,
                 tag: `streeto-order-${order.id}`,
-                data: { url: "/business-admin" },
+                data: { url: `/business-admin/orders?orderId=${encodeURIComponent(order.id)}` },
               }),
               // Keep a new order queued while a phone is asleep or temporarily offline.
               options: { ttl: 86400, urgency: "high" },
@@ -86,9 +83,14 @@ export async function sendNewOrderPush(
         } catch (error) {
           console.error("Business order push delivery failed:", error);
         }
-      })
-    );
-  } catch (error) {
-    console.error("Business order push lookup failed:", error);
+        })
+      );
+    } catch (error) {
+      console.error("Business order push lookup failed:", error);
+    }
+  } else {
+    console.error("Business web push is not configured: VAPID_PRIVATE_KEY is missing.");
   }
+
+  await sendNativeBusinessOrderPush(companyId, order);
 }

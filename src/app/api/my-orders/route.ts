@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       customerId: customer.id,
       ...(requestedOrderIds
         ? { id: { in: requestedOrderIds } }
-        : { createdAt: { gte: new Date(Date.now() - 48 * 60 * 60 * 1000) } }),
+        : { createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } }),
     };
 
     if (requestedOrderIds) {

@@ -18,6 +18,7 @@ type Stats = {
   todaysSales: number;
   onlineOrders: number;
   offlineOrders: number;
+  totalOutlets: number;
 };
 
 type BusinessVerificationRequest = {
@@ -40,33 +41,6 @@ type FoodLicenseExpiryAlert = {
   daysRemaining: number;
 };
 
-type OutletUser = {
-  id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  role: string;
-  isActive: boolean;
-};
-
-type Outlet = {
-  id: string;
-  name: string;
-  address: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  isActive: boolean;
-  company: {
-    id: string;
-    name: string;
-  };
-  users: OutletUser[];
-  _count: {
-    orders: number;
-    users: number;
-  };
-};
-
 export default function AdminPage() {
   const router = useRouter();
 
@@ -74,12 +48,14 @@ export default function AdminPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [deliveryEnabled, setDeliveryEnabled] = useState(false);
   const [verificationRequests, setVerificationRequests] = useState<BusinessVerificationRequest[]>([]);
+  const [verificationTotal, setVerificationTotal] = useState(0);
+  const [verificationCursor, setVerificationCursor] = useState<string | null>(null);
+  const [loadingMoreVerifications, setLoadingMoreVerifications] = useState(false);
   const [foodLicenseAlerts, setFoodLicenseAlerts] = useState<FoodLicenseExpiryAlert[]>([]);
   const [foodLicenseAlertsError, setFoodLicenseAlertsError] = useState("");
   const [verificationError, setVerificationError] = useState("");
   const [verificationMessage, setVerificationMessage] = useState("");
   const [approvingCompanyId, setApprovingCompanyId] = useState("");
-  const [outlets, setOutlets] = useState<Outlet[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -88,7 +64,6 @@ export default function AdminPage() {
   const [deliverySettingMessage, setDeliverySettingMessage] = useState("");
 
   const [error, setError] = useState("");
-  const [outletsError, setOutletsError] = useState("");
 
 
   useEffect(() => {
@@ -123,13 +98,11 @@ export default function AdminPage() {
 
         const [
           statsResponse,
-          outletsResponse,
           verificationResponse,
           foodLicenseAlertsResponse,
           deliverySettingResponse,
         ] = await Promise.all([
           fetch("/api/admin-stats"),
-          fetch("/api/admin/outlets"),
           fetch("/api/admin/business-verifications", { cache: "no-store" }),
           fetch("/api/admin/food-license-expiry", { cache: "no-store" }),
           fetch("/api/admin/delivery-setting", { cache: "no-store" }),
@@ -150,8 +123,10 @@ export default function AdminPage() {
         }
 
         if (verificationResponse.ok) {
-          const verificationData = await verificationResponse.json() as { requests?: BusinessVerificationRequest[] };
+          const verificationData = await verificationResponse.json() as { requests?: BusinessVerificationRequest[]; totalCount?: number; nextCursor?: string | null };
           setVerificationRequests(verificationData.requests || []);
+          setVerificationTotal(verificationData.totalCount || 0);
+          setVerificationCursor(typeof verificationData.nextCursor === "string" ? verificationData.nextCursor : null);
         } else {
           const data = await verificationResponse.json() as { error?: string };
           setVerificationError(data.error || "Unable to load business verification requests.");
@@ -163,23 +138,6 @@ export default function AdminPage() {
         } else {
           const data = await foodLicenseAlertsResponse.json() as { error?: string };
           setFoodLicenseAlertsError(data.error || "Unable to load food licence expiry alerts.");
-        }
-
-        if (outletsResponse.ok) {
-          const outletsData =
-            (await outletsResponse.json()) as {
-              outlets?: Outlet[];
-            };
-
-          setOutlets(outletsData.outlets || []);
-        } else {
-          const data = (await outletsResponse.json()) as {
-            error?: string;
-          };
-
-          setOutletsError(
-            data.error || "Unable to load outlets."
-          );
         }
 
         if (deliverySettingResponse.ok) {
@@ -259,11 +217,32 @@ export default function AdminPage() {
         return;
       }
       setVerificationRequests((current) => current.filter((item) => item.id !== request.id));
+      setVerificationTotal((current) => Math.max(0, current - 1));
       setVerificationMessage(`${request.name} is verified and active. The full Aadhaar number has been cleared.`);
     } catch {
       setVerificationError("Unable to approve this business. Try again.");
     } finally {
       setApprovingCompanyId("");
+    }
+  }
+
+  async function loadMoreVerifications() {
+    if (!verificationCursor || loadingMoreVerifications) return;
+    setLoadingMoreVerifications(true);
+    setVerificationError("");
+    try {
+      const response = await fetch(`/api/admin/business-verifications?cursor=${encodeURIComponent(verificationCursor)}`, { cache: "no-store" });
+      const data = await response.json() as { requests?: BusinessVerificationRequest[]; nextCursor?: string | null; error?: string };
+      if (!response.ok) {
+        setVerificationError(data.error || "Unable to load more verification requests.");
+        return;
+      }
+      setVerificationRequests((current) => [...current, ...(data.requests || [])]);
+      setVerificationCursor(typeof data.nextCursor === "string" ? data.nextCursor : null);
+    } catch {
+      setVerificationError("Unable to load more verification requests.");
+    } finally {
+      setLoadingMoreVerifications(false);
     }
   }
 
@@ -523,7 +502,7 @@ export default function AdminPage() {
 
         <section className="admin-section">
           <p className="admin-section-label">Business onboarding</p>
-          <h2 className="admin-section-title">Verification requests <span className="ml-2 rounded-full bg-orange-100 px-2.5 py-1 align-middle text-sm text-orange-800">{verificationRequests.length}</span></h2>
+          <h2 className="admin-section-title">Verification requests <span className="ml-2 rounded-full bg-orange-100 px-2.5 py-1 align-middle text-sm text-orange-800">{verificationTotal}</span></h2>
           <p className="admin-section-description">Review the owner, outlet, food licence and Aadhaar details before activating a new business.</p>
           {verificationMessage && <div role="status" className="admin-alert admin-alert-success">{verificationMessage}</div>}
           {verificationError && <div role="alert" className="admin-alert admin-alert-error">{verificationError}</div>}
@@ -547,6 +526,7 @@ export default function AdminPage() {
               );
             })}
             {!verificationRequests.length && !verificationError && <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-500">No business verification requests are waiting.</p>}
+            {verificationCursor && !verificationError && <button type="button" onClick={() => void loadMoreVerifications()} disabled={loadingMoreVerifications} className="min-h-11 rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-bold text-gray-800 disabled:opacity-60">{loadingMoreVerifications ? "Loading…" : "Load more verification requests"}</button>}
           </div>
         </section>
 
@@ -577,7 +557,7 @@ export default function AdminPage() {
               </div>
 
               <span className="admin-count">
-                {outlets.length}
+                {stats?.totalOutlets ?? 0}
               </span>
 
               <h2 className="admin-management-title">
@@ -588,19 +568,6 @@ export default function AdminPage() {
                 View outlets, locations and outlet
                 login accounts.
               </p>
-
-              {outletsError && (
-                <p
-                  style={{
-                    marginTop: 10,
-                    color: "#dc2626",
-                    fontSize: 12,
-                    fontWeight: 600,
-                  }}
-                >
-                  {outletsError}
-                </p>
-              )}
 
               <div className="admin-management-footer">
                 <span>

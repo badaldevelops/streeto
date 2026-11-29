@@ -141,6 +141,21 @@ export default function BusinessAdminOrdersPage() {
   const ordersLoadSequence = useRef(0);
   const ordersRevision = useRef(0);
   const resolvedOrderIds = useRef(new Set<string>());
+  const openedNotificationOrderId = useRef<string | null>(null);
+
+  useEffect(() => {
+    const orderId = new URLSearchParams(window.location.search).get("orderId");
+    if (!orderId || openedNotificationOrderId.current === orderId) return;
+    if (!orders.some((order) => order.id === orderId)) return;
+
+    openedNotificationOrderId.current = orderId;
+    requestAnimationFrame(() => {
+      setExpandedOrder(orderId);
+      requestAnimationFrame(() => {
+        document.getElementById(`business-order-${orderId}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  }, [orders]);
 
   async function loadOrders(showLoading = false) {
     const requestSequence = ++ordersLoadSequence.current;
@@ -657,6 +672,7 @@ setPollingEnabled(true);
               return (
                 <article
                   key={order.id}
+                  id={`business-order-${order.id}`}
                   className="overflow-hidden rounded-[26px] border border-orange-100 bg-white shadow-sm transition hover:shadow-lg"
                 >
 

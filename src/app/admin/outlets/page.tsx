@@ -1,51 +1,29 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import "./outlets.css";
 
-type OutletUser = {
-  id: string;
-  name: string;
-  email: string;
-  phone?: string | null;
-  role: string;
-  isActive: boolean;
-};
-
-type Outlet = {
-  id: string;
-  name: string;
-  city?: string | null;
-  locality?: string | null;
-  address?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
-  isActive?: boolean;
-  company?: {
-    id: string;
-    name: string;
-  } | null;
-  users?: OutletUser[];
-};
-
 type OutletsResponse = {
   success?: boolean;
-  outlets?: Outlet[];
+  cities?: Array<{ city: string; total: number; active: number }>;
+  totalOutlets?: number;
+  totalActive?: number;
   error?: string;
 };
 
 type Company = { id: string; name: string; isActive: boolean };
 
-function getCity(outlet: Outlet) {
-  return outlet.city?.trim() || "City not set";
-}
-
 export default function AdminOutletsPage() {
-  const [outlets, setOutlets] = useState<Outlet[]>([]);
+  const [cities, setCities] = useState<Array<{ city: string; total: number; active: number }>>([]);
+  const [totalOutlets, setTotalOutlets] = useState(0);
+  const [totalActive, setTotalActive] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [companiesLoaded, setCompaniesLoaded] = useState(false);
+  const [loadingCompanies, setLoadingCompanies] = useState(false);
+  const [companyLoadError, setCompanyLoadError] = useState("");
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
@@ -57,7 +35,7 @@ export default function AdminOutletsPage() {
         setLoading(true);
         setError("");
 
-        const response = await fetch("/api/admin/outlets", {
+        const response = await fetch("/api/admin/outlets?summary=1", {
           method: "GET",
           credentials: "include",
           cache: "no-store",
@@ -72,7 +50,9 @@ export default function AdminOutletsPage() {
           return;
         }
 
-        setOutlets(data.outlets || []);
+        setCities(data.cities || []);
+        setTotalOutlets(data.totalOutlets || 0);
+        setTotalActive(data.totalActive || 0);
       } catch (error) {
         console.error(
           "Load admin outlets error:",
@@ -86,13 +66,29 @@ export default function AdminOutletsPage() {
     }
 
     loadOutlets();
-    fetch("/api/admin/companies", { cache: "no-store" })
-      .then(async (response) => {
-        const data = await response.json();
-        if (response.ok) setCompanies(data.companies || []);
-      })
-      .catch((loadError) => console.error("Load businesses for outlet creation error:", loadError));
   }, []);
+
+  async function toggleCreateForm() {
+    if (showCreateForm) {
+      setShowCreateForm(false);
+      return;
+    }
+    setShowCreateForm(true);
+    if (companiesLoaded || loadingCompanies) return;
+    setLoadingCompanies(true);
+    setCompanyLoadError("");
+    try {
+      const response = await fetch("/api/admin/companies", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load businesses.");
+      setCompanies(data.companies || []);
+      setCompaniesLoaded(true);
+    } catch (cause) {
+      setCompanyLoadError(cause instanceof Error ? cause.message : "Unable to load businesses.");
+    } finally {
+      setLoadingCompanies(false);
+    }
+  }
 
   async function createOutlet(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -109,7 +105,16 @@ export default function AdminOutletsPage() {
         setCreateError(data.error || "Unable to create outlet.");
         return;
       }
-      setOutlets((current) => [...current, data.outlet]);
+      const city = data.outlet.city?.trim() || "City not set";
+      setCities((current) => {
+        const exists = current.some((entry) => entry.city === city);
+        const next = exists
+          ? current.map((entry) => entry.city === city ? { ...entry, total: entry.total + 1, active: entry.active + 1 } : entry)
+          : [...current, { city, total: 1, active: 1 }];
+        return next.sort((a, b) => a.city.localeCompare(b.city));
+      });
+      setTotalOutlets((count) => count + 1);
+      setTotalActive((count) => count + 1);
       setNewOutlet({ companyId: "", name: "", city: "", address: "", phone: "" });
       setShowCreateForm(false);
     } catch {
@@ -118,28 +123,6 @@ export default function AdminOutletsPage() {
       setCreating(false);
     }
   }
-
-  const cities = useMemo(() => {
-    const grouped: Record<string, Outlet[]> = {};
-
-    for (const outlet of outlets) {
-      const city = getCity(outlet);
-
-      if (!grouped[city]) {
-        grouped[city] = [];
-      }
-
-      grouped[city].push(outlet);
-    }
-
-    return Object.entries(grouped).sort(
-      ([a], [b]) => a.localeCompare(b)
-    );
-  }, [outlets]);
-
-  const totalActive = outlets.filter(
-    (outlet) => outlet.isActive !== false
-  ).length;
 
   if (loading) {
     return (
@@ -242,7 +225,7 @@ export default function AdminOutletsPage() {
             </div>
 
             <div>
-              <strong>{outlets.length}</strong>
+              <strong>{totalOutlets}</strong>
               <span>Outlets</span>
             </div>
 
@@ -254,7 +237,7 @@ export default function AdminOutletsPage() {
 
           <button
             type="button"
-            onClick={() => setShowCreateForm((open) => !open)}
+            onClick={() => void toggleCreateForm()}
             className="rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-orange-700 shadow transition hover:bg-orange-50"
           >
             {showCreateForm ? "Close" : "+ Add Outlet"}
@@ -264,6 +247,8 @@ export default function AdminOutletsPage() {
         {showCreateForm && (
           <form onSubmit={createOutlet} className="mb-8 grid gap-4 rounded-2xl border border-orange-200 bg-white p-5 shadow-sm sm:grid-cols-2">
             <h2 className="text-lg font-extrabold text-slate-900 sm:col-span-2">Create outlet as Super Admin</h2>
+            {loadingCompanies && <p className="text-sm text-gray-500 sm:col-span-2">Loading businesses…</p>}
+            {companyLoadError && <p role="alert" className="text-sm font-semibold text-red-700 sm:col-span-2">{companyLoadError}</p>}
             <select required value={newOutlet.companyId} onChange={(event) => setNewOutlet((current) => ({ ...current, companyId: event.target.value }))} className="rounded-xl border border-slate-200 px-4 py-3 sm:col-span-2">
               <option value="">Choose business</option>
               {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
@@ -316,19 +301,11 @@ export default function AdminOutletsPage() {
             </div>
           ) : (
             <div className="cities-grid">
-              {cities.map(
-                ([city, cityOutlets]) => {
-                  const activeCount =
-                    cityOutlets.filter(
-                      (outlet) =>
-                        outlet.isActive !== false
-                    ).length;
-
-                  return (
+              {cities.map((entry) => (
                     <Link
-                      key={city}
+                      key={entry.city}
                       href={`/admin/outlets/${encodeURIComponent(
-                        city.toLowerCase()
+                        entry.city.toLowerCase()
                       )}`}
                       className="city-card"
                     >
@@ -343,13 +320,11 @@ export default function AdminOutletsPage() {
                       </div>
 
                       <div className="city-info">
-                        <h3>
-                          {city}
-                        </h3>
+                        <h3>{entry.city}</h3>
 
                         <p>
-                          {cityOutlets.length}{" "}
-                          {cityOutlets.length === 1
+                          {entry.total}{" "}
+                          {entry.total === 1
                             ? "Outlet"
                             : "Outlets"}
                         </p>
@@ -357,7 +332,7 @@ export default function AdminOutletsPage() {
 
                       <div className="city-card-bottom">
                         <span>
-                          {activeCount} active
+                          {entry.active} active
                         </span>
 
                         <span className="view-city">
@@ -365,9 +340,7 @@ export default function AdminOutletsPage() {
                         </span>
                       </div>
                     </Link>
-                  );
-                }
-              )}
+              ))}
             </div>
           )}
         </section>
