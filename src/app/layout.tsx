@@ -13,8 +13,8 @@ const geistSans = Geist({
 export const metadata: Metadata = {
   metadataBase: new URL("https://qtoo.in"),
   title: {
-    default: "Badal Baliyan | Qtoo",
-    template: "%s | Qtoo",
+    default: "Qtoo.in",
+    template: "%s | Qtoo.in",
   },
   authors: [{ name: "Badal Baliyan" }],
   creator: "Badal Baliyan",
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Qtoo",
-    title: "Badal Baliyan | Qtoo",
+    title: "Qtoo.in",
     description: "Discover local food outlets, browse menus, and order ahead for pickup or dine in.",
     url: "https://qtoo.in",
   },
