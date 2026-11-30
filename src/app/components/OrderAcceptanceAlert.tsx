@@ -7,6 +7,8 @@ import { readOrderItemOptions } from "@/lib/product-variants";
 type AlertOrder = {
   id: string;
   orderNumber: string;
+  customerName: string | null;
+  guestCount: number | null;
   type: string;
   total: number;
   createdAt: string;
@@ -63,6 +65,7 @@ export default function OrderAcceptanceAlert({
               <p className="mt-1 text-sm font-semibold text-emerald-50">
                 {order.outlet.name} · {order.type.replaceAll("_", " ")}
               </p>
+              {order.customerName && <p className="mt-1 text-sm font-extrabold text-white">For: {order.customerName}</p>}
             </div>
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-3xl">🛍️</div>
           </div>
@@ -76,6 +79,8 @@ export default function OrderAcceptanceAlert({
                 {order.type === "DINE_IN" ? "Dine In" : order.type === "DELIVERY" ? "Delivery" : "Self Receive"}
               </p>
               <p className="mt-1 font-extrabold text-gray-950">Order #{order.orderNumber}</p>
+              {order.customerName && <p className="mt-1 text-sm font-bold text-orange-900">Name: {order.customerName}</p>}
+              {order.type === "DINE_IN" && order.guestCount !== null && <p className="mt-1 text-sm font-bold text-gray-700">{order.guestCount} {order.guestCount === 1 ? "guest" : "guests"}</p>}
               {order.queueNumber !== null && <p className="mt-0.5 text-sm font-medium text-gray-600">Queue #{order.queueNumber}</p>}
             </div>
             <div className="text-right">

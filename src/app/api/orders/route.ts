@@ -21,6 +21,7 @@ export async function POST(request: Request) {
       customerName,
       customerPhone,
       orderType,
+      guestCount,
       pickupOnly,
       deliveryAddress,
       customizationNote,
@@ -113,6 +114,16 @@ export async function POST(request: Request) {
         {
           error: "Invalid order type.",
         },
+        { status: 400 }
+      );
+    }
+
+    // Keep already-open customer tabs compatible during rollout; the current
+    // checkout always sends the selected count, while older clients default to one.
+    const dineInGuestCount = guestCount ?? 1;
+    if (orderType === "DINE_IN" && (!Number.isInteger(dineInGuestCount) || dineInGuestCount < 1 || dineInGuestCount > 20)) {
+      return NextResponse.json(
+        { error: "Choose a guest count between 1 and 20 for dine-in orders." },
         { status: 400 }
       );
     }
@@ -488,8 +499,8 @@ if (
             customerPhone,
 
           customerName:
-            customer.name ||
-            customerName,
+            customerName.trim(),
+          guestCount: orderType === "DINE_IN" ? dineInGuestCount : null,
 
           deliveryAddress:
             orderType === "DELIVERY"

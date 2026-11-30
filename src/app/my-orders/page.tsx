@@ -30,6 +30,8 @@ type Order = {
   id: string;
   orderNumber: string;
   type: string;
+  customerName: string | null;
+  guestCount: number | null;
   status: string;
   queueNumber: number | null;
   queuePosition: number | null;
@@ -446,6 +448,9 @@ export default function MyOrdersPage() {
                     </span>
                     <span className="mt-1 block text-xs font-medium text-gray-500">
                       {order.type === "DELIVERY" ? "Delivery" : order.type === "DINE_IN" ? "Dine in" : "Pickup"} · {order.items.length} {order.items.length === 1 ? "item" : "items"}
+                    </span>
+                    <span className="mt-1 block text-xs font-bold text-orange-800">
+                      Order for {order.customerName || customer?.name || "you"}{order.type === "DINE_IN" && order.guestCount ? ` · ${order.guestCount} ${order.guestCount === 1 ? "guest" : "guests"}` : ""}
                     </span>
                   </span>
                   <span className="shrink-0 text-right">

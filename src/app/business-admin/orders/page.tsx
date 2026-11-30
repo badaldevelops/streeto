@@ -7,6 +7,8 @@ import { readOrderItemOptions } from "@/lib/product-variants";
 type Order = {
   id: string;
   orderNumber: string;
+  customerName: string | null;
+  guestCount: number | null;
   type: string;
   status: string;
   subtotal: number;
@@ -692,6 +694,8 @@ setPollingEnabled(true);
                             <h2 className="text-lg font-black text-gray-900">
                               #{order.orderNumber}
                             </h2>
+                            {order.customerName && <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-extrabold text-orange-800">{order.customerName}</span>}
+                            {order.type === "DINE_IN" && order.guestCount !== null && <span className="rounded-full bg-rose-50 px-3 py-1 text-xs font-extrabold text-rose-700">{order.guestCount} {order.guestCount === 1 ? "guest" : "guests"}</span>}
 
                             <span
                               className={`rounded-full border px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide ${getStatusStyle(
@@ -824,6 +828,8 @@ setPollingEnabled(true);
                       <div className="rounded-2xl bg-gray-50 p-4">
                         <p className={`text-[10px] font-bold uppercase tracking-wider ${order.type === "DINE_IN" ? "text-red-600" : "text-gray-400"}`}>{order.type === "DINE_IN" ? "Dine In order" : order.type === "DELIVERY" ? "Delivery order" : "Self Receive order"}</p>
                         <p className="mt-2 truncate font-extrabold text-gray-900">Order #{order.orderNumber}</p>
+                        {order.customerName && <p className="mt-1 truncate text-sm font-bold text-orange-800">For: {order.customerName}</p>}
+                        {order.type === "DINE_IN" && order.guestCount !== null && <p className="mt-1 text-xs font-semibold text-gray-600">{order.guestCount} {order.guestCount === 1 ? "person" : "people"} dining</p>}
                       </div>
 
                       <div className="rounded-2xl bg-gray-50 p-4">

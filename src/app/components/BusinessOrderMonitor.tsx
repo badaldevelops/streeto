@@ -9,6 +9,8 @@ const seenOrdersKey = "streeto:business-alerts-seen-orders";
 type IncomingOrder = {
   id: string;
   orderNumber: string;
+  customerName: string | null;
+  guestCount: number | null;
   type: string;
   total: number;
   createdAt: string;

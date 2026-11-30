@@ -56,6 +56,8 @@ export async function GET(request: Request) {
         outletId: true,
         orderNumber: true,
         type: true,
+        customerName: true,
+        guestCount: true,
         status: true,
         queueNumber: true,
         subtotal: true,

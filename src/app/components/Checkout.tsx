@@ -37,6 +37,7 @@ export default function Checkout({ pickupOnly = true }: { pickupOnly?: boolean }
   
 
   const [orderType, setOrderType] = useState<"SELF_RECEIVE" | "DINE_IN">("SELF_RECEIVE");
+  const [guestCount, setGuestCount] = useState(2);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -189,6 +190,7 @@ export default function Checkout({ pickupOnly = true }: { pickupOnly?: boolean }
           customerPhone: phone,
           customizationNote: customizationNote.trim(),
             orderType,
+            guestCount: orderType === "DINE_IN" ? guestCount : null,
             pickupOnly,
             deliveryAddress: null,
             latitude: null,
@@ -330,6 +332,23 @@ export default function Checkout({ pickupOnly = true }: { pickupOnly?: boolean }
           </div>
         </fieldset>
 
+        {orderType === "DINE_IN" && (
+          <div className="mt-4 rounded-2xl border border-orange-200 bg-orange-50/70 p-4">
+            <label htmlFor="dine-in-guest-count" className="block text-sm font-extrabold text-gray-900">How many people are dining?</label>
+            <p className="mt-1 text-xs text-gray-600">This helps the outlet identify and prepare your table order.</p>
+            <select
+              id="dine-in-guest-count"
+              value={guestCount}
+              onChange={(event) => setGuestCount(Number(event.target.value))}
+              className="mt-3 min-h-12 w-full rounded-xl border border-orange-200 bg-white px-4 text-base font-bold text-gray-900 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 sm:max-w-xs"
+            >
+              {Array.from({ length: 20 }, (_, index) => index + 1).map((count) => (
+                <option key={count} value={count}>{count} {count === 1 ? "person" : "people"}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
         {/* Customer Details */}
         <div className="mt-5 rounded-2xl border border-gray-100 bg-gray-50/70 p-4 sm:p-5">
           <div className="mb-5">
@@ -346,13 +365,14 @@ export default function Checkout({ pickupOnly = true }: { pickupOnly?: boolean }
 
             <div>
               <label className="mb-2 block text-sm font-bold text-gray-800">
-                Full Name
+                Order Name (name to call)
               </label>
 
               <input
+                required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Enter your name"
+                placeholder="Name for this order"
                 className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3.5 outline-none transition placeholder:text-gray-400 focus:border-orange-500 focus:ring-4 focus:ring-orange-100"
               />
             </div>

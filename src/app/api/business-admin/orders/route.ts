@@ -56,6 +56,8 @@ export async function GET(request: Request) {
         select: {
           id: true,
           orderNumber: true,
+          customerName: true,
+          guestCount: true,
           queueNumber: true,
           type: true,
           status: true,
