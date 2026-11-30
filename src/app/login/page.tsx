@@ -222,17 +222,18 @@ export default function LoginPage() {
         >
           <div>
             <label className="mb-1 block text-sm font-bold text-gray-800">
-              {appKind === "admin" ? "Email or Employee ID" : "Email"}
+              {appKind === "admin" ? "Email or Employee ID" : appKind === "customer" ? "Email or mobile number" : "Email"}
             </label>
 
             <input
               required
-              type="email"
+              type={appKind === "admin" ? "text" : appKind === "customer" ? "text" : "email"}
+              autoComplete="username"
               value={email}
               onChange={(event) =>
                 setEmail(event.target.value)
               }
-              placeholder="Enter your email"
+              placeholder={appKind === "customer" ? "Enter your email or mobile number" : "Enter your email"}
               className="min-h-12 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-base font-medium text-gray-950 outline-none placeholder:text-gray-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
             />
           </div>

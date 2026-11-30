@@ -27,17 +27,38 @@ export async function POST(request: Request) {
     }
 
     const normalizedEmail = identifier.includes("@") ? identifier.toLowerCase() : null;
-    const user = normalizedEmail
-      ? await prisma.user.findUnique({ where: { email: normalizedEmail },
-      include: {
-        company: { select: { isActive: true, verificationStatus: true } },
-        employeeProfile: { select: { employeeCode: true, status: true } },
-      },
-      })
-      : await prisma.user.findFirst({ where: { employeeProfile: { employeeCode: identifier } }, include: {
-        company: { select: { isActive: true, verificationStatus: true } },
-        employeeProfile: { select: { employeeCode: true, status: true } },
-      } });
+    const expectedRoles = body.expectedRole === undefined
+      ? undefined
+      : Array.isArray(body.expectedRole)
+        ? body.expectedRole
+        : [body.expectedRole];
+    const includeAccountRelations = {
+      company: { select: { isActive: true, verificationStatus: true } },
+      employeeProfile: { select: { employeeCode: true, status: true } },
+    } as const;
+    let user;
+    if (normalizedEmail) {
+      user = await prisma.user.findUnique({
+        where: { email: normalizedEmail },
+        include: includeAccountRelations,
+      });
+    } else if (/^\+?[0-9 ()-]{10,16}$/.test(identifier) && (!expectedRoles || expectedRoles.includes("CUSTOMER"))) {
+      // Customer accounts can sign in with their registered phone on a new
+      // device. Phone numbers are not unique in the schema, so reject
+      // ambiguous matches instead of ever selecting another customer's account.
+      const phone = identifier.replace(/\D/g, "");
+      const matches = await prisma.user.findMany({
+        where: { phone, role: "CUSTOMER" },
+        take: 2,
+        include: includeAccountRelations,
+      });
+      user = matches.length === 1 ? matches[0] : null;
+    } else {
+      user = await prisma.user.findFirst({
+        where: { employeeProfile: { employeeCode: identifier } },
+        include: includeAccountRelations,
+      });
+    }
 
     if (!user || !user.passwordHash) {
       // Burn comparable time so response timing does not reveal
@@ -81,11 +102,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "This employee account is inactive. Contact Qtoo administration." }, { status: 403 });
     }
 
-    const expectedRoles = body.expectedRole === undefined
-      ? undefined
-      : Array.isArray(body.expectedRole)
-        ? body.expectedRole
-        : [body.expectedRole];
     if (expectedRoles && !expectedRoles.includes(user.role)) {
       return NextResponse.json(
         { error: "Invalid email or password." },
@@ -102,13 +118,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const sessionVersion = user.role === "CUSTOMER" || user.role === "BUSINESS_ADMIN"
-      ? (await prisma.user.update({
-          where: { id: user.id },
-          data: { sessionVersion: { increment: 1 } },
-          select: { sessionVersion: true },
-        })).sessionVersion
-      : user.sessionVersion;
+    // Signing in on a second device should not revoke the first device's
+    // session. sessionVersion is reserved for explicit revocation events
+    // such as password resets and account deactivation.
+    const sessionVersion = user.sessionVersion;
     if (user.role === "EMPLOYEE") {
       await prisma.$transaction([
         prisma.user.update({ where: { id: user.id }, data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: new Date() } }),
