@@ -38,6 +38,7 @@ export default function Checkout({ pickupOnly = true }: { pickupOnly?: boolean }
 
   const [orderType, setOrderType] = useState<"SELF_RECEIVE" | "DINE_IN">("SELF_RECEIVE");
   const [guestCount, setGuestCount] = useState(2);
+  const [dineInTime, setDineInTime] = useState("");
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -191,6 +192,7 @@ export default function Checkout({ pickupOnly = true }: { pickupOnly?: boolean }
           customizationNote: customizationNote.trim(),
             orderType,
             guestCount: orderType === "DINE_IN" ? guestCount : null,
+            dineInTime: orderType === "DINE_IN" && guestCount > 4 ? dineInTime : null,
             pickupOnly,
             deliveryAddress: null,
             latitude: null,
@@ -346,6 +348,20 @@ export default function Checkout({ pickupOnly = true }: { pickupOnly?: boolean }
                 <option key={count} value={count}>{count} {count === 1 ? "person" : "people"}</option>
               ))}
             </select>
+          </div>
+        )}
+        {orderType === "DINE_IN" && guestCount > 4 && (
+          <div className="mt-3 rounded-2xl border border-rose-200 bg-rose-50/70 p-4">
+            <label htmlFor="dine-in-time" className="block text-sm font-extrabold text-gray-900">What time will your group arrive?</label>
+            <p className="mt-1 text-xs text-gray-600">Please share your expected dine-in time for groups larger than 4.</p>
+            <input
+              id="dine-in-time"
+              type="time"
+              required
+              value={dineInTime}
+              onChange={(event) => setDineInTime(event.target.value)}
+              className="mt-3 min-h-12 w-full rounded-xl border border-rose-200 bg-white px-4 text-base font-bold text-gray-900 outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100 sm:max-w-xs"
+            />
           </div>
         )}
 

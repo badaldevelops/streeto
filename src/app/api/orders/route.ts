@@ -22,6 +22,7 @@ export async function POST(request: Request) {
       customerPhone,
       orderType,
       guestCount,
+      dineInTime,
       pickupOnly,
       deliveryAddress,
       customizationNote,
@@ -124,6 +125,12 @@ export async function POST(request: Request) {
     if (orderType === "DINE_IN" && (!Number.isInteger(dineInGuestCount) || dineInGuestCount < 1 || dineInGuestCount > 20)) {
       return NextResponse.json(
         { error: "Choose a guest count between 1 and 20 for dine-in orders." },
+        { status: 400 }
+      );
+    }
+    if (orderType === "DINE_IN" && dineInGuestCount > 4 && (typeof dineInTime !== "string" || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(dineInTime))) {
+      return NextResponse.json(
+        { error: "Choose your expected dine-in time for groups larger than 4." },
         { status: 400 }
       );
     }
@@ -501,6 +508,7 @@ if (
           customerName:
             customerName.trim(),
           guestCount: orderType === "DINE_IN" ? dineInGuestCount : null,
+          dineInTime: orderType === "DINE_IN" && dineInGuestCount > 4 ? dineInTime : null,
 
           deliveryAddress:
             orderType === "DELIVERY"

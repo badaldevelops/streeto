@@ -229,6 +229,7 @@ model Order {
   customerPhone         String?
   customerName          String?
   guestCount            Int?
+  dineInTime            String?
   customerLatitude      Float?
   customerLongitude     Float?
   businessType          String        @default("FIXED_SHOP")

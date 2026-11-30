@@ -32,6 +32,7 @@ type Order = {
   type: string;
   customerName: string | null;
   guestCount: number | null;
+  dineInTime: string | null;
   status: string;
   queueNumber: number | null;
   queuePosition: number | null;
@@ -450,7 +451,7 @@ export default function MyOrdersPage() {
                       {order.type === "DELIVERY" ? "Delivery" : order.type === "DINE_IN" ? "Dine in" : "Pickup"} · {order.items.length} {order.items.length === 1 ? "item" : "items"}
                     </span>
                     <span className="mt-1 block text-xs font-bold text-orange-800">
-                      Order for {order.customerName || customer?.name || "you"}{order.type === "DINE_IN" && order.guestCount ? ` · ${order.guestCount} ${order.guestCount === 1 ? "guest" : "guests"}` : ""}
+                      Order for {order.customerName || customer?.name || "you"}{order.type === "DINE_IN" && order.guestCount ? ` · ${order.guestCount} ${order.guestCount === 1 ? "guest" : "guests"}` : ""}{order.type === "DINE_IN" && order.dineInTime ? ` · arrival ${order.dineInTime}` : ""}
                     </span>
                   </span>
                   <span className="shrink-0 text-right">

@@ -9,6 +9,7 @@ type AlertOrder = {
   orderNumber: string;
   customerName: string | null;
   guestCount: number | null;
+  dineInTime: string | null;
   type: string;
   total: number;
   createdAt: string;
@@ -81,6 +82,7 @@ export default function OrderAcceptanceAlert({
               <p className="mt-1 font-extrabold text-gray-950">Order #{order.orderNumber}</p>
               {order.customerName && <p className="mt-1 text-sm font-bold text-orange-900">Name: {order.customerName}</p>}
               {order.type === "DINE_IN" && order.guestCount !== null && <p className="mt-1 text-sm font-bold text-gray-700">{order.guestCount} {order.guestCount === 1 ? "guest" : "guests"}</p>}
+              {order.type === "DINE_IN" && order.dineInTime && <p className="mt-1 text-sm font-bold text-blue-800">Expected arrival: {order.dineInTime}</p>}
               {order.queueNumber !== null && <p className="mt-0.5 text-sm font-medium text-gray-600">Queue #{order.queueNumber}</p>}
             </div>
             <div className="text-right">

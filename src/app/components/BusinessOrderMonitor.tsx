@@ -11,6 +11,7 @@ type IncomingOrder = {
   orderNumber: string;
   customerName: string | null;
   guestCount: number | null;
+  dineInTime: string | null;
   type: string;
   total: number;
   createdAt: string;

@@ -58,6 +58,7 @@ export async function GET(request: Request) {
         type: true,
         customerName: true,
         guestCount: true,
+        dineInTime: true,
         status: true,
         queueNumber: true,
         subtotal: true,
