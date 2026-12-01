@@ -9,6 +9,8 @@ import CashfreePayButton from "./CashfreePayButton";
 
 import { useCart } from "./CartProvider";
 
+const pendingPaymentOrderKey = "qtoo:customer-pending-payment-order";
+
 type User = {
   id: string;
   name: string;
@@ -216,6 +218,13 @@ export default function Checkout({ pickupOnly = true }: { pickupOnly?: boolean }
       if (!data.paymentSessionId || (data.cashfreeMode !== "sandbox" && data.cashfreeMode !== "production")) {
         alert("Cashfree did not return a secure payment session. Please try again.");
         return;
+      }
+      // Keep the order id until Qtoo confirms payment. My Orders can then
+      // clear this exact cart even if the payment provider drops its return flag.
+      try {
+        window.localStorage.setItem(pendingPaymentOrderKey, data.order.id);
+      } catch {
+        // The verified payment return still clears the cart if storage is unavailable.
       }
       trackCustomerOrderForConfirmation(data.order.id, data.order.status);
       setPendingCashfreePayment({

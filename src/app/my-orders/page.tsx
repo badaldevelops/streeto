@@ -6,6 +6,8 @@ import OrderRating from "../components/OrderRating";
 import { useCart } from "../components/CartProvider";
 import { readOrderItemOptions } from "@/lib/product-variants";
 
+const pendingPaymentOrderKey = "qtoo:customer-pending-payment-order";
+
 type OrderItem = {
   id: string;
   quantity: number;
@@ -289,6 +291,11 @@ export default function MyOrdersPage() {
       const currentUrl = new URL(window.location.href);
       if (currentUrl.searchParams.get("payment") === "success") {
         clearCart();
+        try {
+          window.localStorage.removeItem(pendingPaymentOrderKey);
+        } catch {
+          // Cart state is cleared in memory even when browser storage is unavailable.
+        }
         currentUrl.searchParams.delete("payment");
         window.history.replaceState(
           window.history.state,
@@ -309,6 +316,18 @@ export default function MyOrdersPage() {
       }
 
       const loadedOrders: Order[] = data.orders || [];
+      // Cashfree's return URL normally carries payment=success. Also handle
+      // providers that return to the order page without that flag: only clear
+      // after the exact checkout order has a server-confirmed PAID status.
+      try {
+        const pendingOrderId = window.localStorage.getItem(pendingPaymentOrderKey);
+        if (pendingOrderId && loadedOrders.some((order) => order.id === pendingOrderId && order.payment?.status === "PAID")) {
+          clearCart();
+          window.localStorage.removeItem(pendingPaymentOrderKey);
+        }
+      } catch {
+        // The normal verified payment return above remains the fallback.
+      }
       setOrders(loadedOrders);
       setCustomer(data.customer || null);
       if (data.cashfreeMode === "sandbox" || data.cashfreeMode === "production") setCashfreeMode(data.cashfreeMode);
