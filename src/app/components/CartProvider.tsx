@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -11,6 +12,7 @@ import { readProductAddOns, type ProductAddOn } from "@/lib/product-addons";
 import type { ProductVariant } from "@/lib/product-variants";
 
 const cartStorageKey = "streeto:customer-cart";
+const cartSyncEvent = "qtoo:customer-cart-sync";
 
 type CartItem = {
   productId: string;
@@ -58,12 +60,14 @@ export function CartProvider({
 }: {
   children: React.ReactNode;
 }) {
+  const providerId = useId();
   const [items, setItems] = useState<CartItem[]>(
     []
   );
   const [cartLoaded, setCartLoaded] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const cartChangedBeforeLoad = useRef(false);
+  const skipCartSyncWrite = useRef(false);
 
   useEffect(() => {
     try {
@@ -99,13 +103,35 @@ export function CartProvider({
   }, []);
 
   useEffect(() => {
+    function syncCartFromSiblingProvider(event: Event) {
+      const detail = (event as CustomEvent<{ source: string; items: CartItem[] }>).detail;
+      if (!detail || detail.source === providerId || !Array.isArray(detail.items)) return;
+
+      if (!cartLoaded) cartChangedBeforeLoad.current = true;
+      setItems((current) => {
+        if (current === detail.items) return current;
+        skipCartSyncWrite.current = true;
+        return detail.items;
+      });
+    }
+
+    window.addEventListener(cartSyncEvent, syncCartFromSiblingProvider);
+    return () => window.removeEventListener(cartSyncEvent, syncCartFromSiblingProvider);
+  }, [cartLoaded, providerId]);
+
+  useEffect(() => {
     if (!cartLoaded) return;
+    if (skipCartSyncWrite.current) {
+      skipCartSyncWrite.current = false;
+      return;
+    }
     try {
       window.localStorage.setItem(cartStorageKey, JSON.stringify(items));
     } catch {
       // Cart storage is best-effort when browser storage is unavailable.
     }
-  }, [cartLoaded, items]);
+    window.dispatchEvent(new CustomEvent(cartSyncEvent, { detail: { source: providerId, items } }));
+  }, [cartLoaded, items, providerId]);
 
 function openCart() {
   setIsCartOpen(true);
