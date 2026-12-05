@@ -51,7 +51,6 @@ export default function PayoutsPage() {
       setError(`Enter an amount from ₹0.01 up to ${money(outlet.withdrawableAmount)}.`);
       return;
     }
-    if (!window.confirm(`Send a withdrawal request for ${money(amount)} for ${outlet.outletName} to the Super Admin?`)) return;
     setSaving(outlet.outletId);
     setMessage("");
     setError("");
@@ -63,7 +62,7 @@ export default function PayoutsPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not request withdrawal.");
-      setMessage(`A withdrawal request for ${money(data.payoutRequest.amount)} was sent to the Super Admin.`);
+      setMessage("Request sent.");
       setRequestAmounts((current) => ({ ...current, [outlet.outletId]: "" }));
       await load();
     } catch (cause) {
@@ -84,7 +83,7 @@ export default function PayoutsPage() {
         <div>
           <p className="text-xs font-extrabold uppercase tracking-[0.15em] text-orange-600">Business wallet</p>
           <h1 className="mt-1 text-3xl font-black text-gray-900">Earnings & withdrawals</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600">See earnings from paid orders, choose how much to withdraw, and track each request. The Super Admin pays requests by UPI and records the UTR.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600">See your earnings and available balance, request a withdrawal, and track its status here.</p>
         </div>
         <div className="grid grid-cols-3 gap-2 text-right">
           <BalanceCard label="Total earned" value={totalBalance} />
@@ -122,8 +121,8 @@ export default function PayoutsPage() {
               </div>
 
               {outlet.requests.length > 0 && <div className="border-b border-blue-100 bg-blue-50 px-5 py-3 text-sm text-blue-900">
-                <p className="font-extrabold">Withdrawal request sent</p>
-                {outlet.requests.map((request) => <p key={request.id} className="mt-1">{money(request.amount)} · {new Date(request.requestedAt).toLocaleString("en-IN")} · {request.status === "PAID" ? `Paid${request.paidAt ? ` ${new Date(request.paidAt).toLocaleDateString("en-IN")}` : ""}${request.utr ? ` · UTR ${request.utr}` : ""}` : "Super Admin payment pending"}</p>)}
+                <p className="font-extrabold">Withdrawal requests</p>
+                {outlet.requests.map((request) => <p key={request.id} className="mt-1">{money(request.amount)} · {new Date(request.requestedAt).toLocaleString("en-IN")} · {request.status === "PAID" ? `Paid${request.paidAt ? ` ${new Date(request.paidAt).toLocaleDateString("en-IN")}` : ""}${request.utr ? ` · UTR ${request.utr}` : ""}` : "Pending"}</p>)}
               </div>}
 
               {outlet.duePayments.length > 0 && <div className="overflow-x-auto">
