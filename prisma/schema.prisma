@@ -462,6 +462,7 @@ model Payment {
   outletPayoutReference String?
   outletPayoutAt        DateTime?
   outletPayoutRequestId String?
+  payoutAllocations     OutletPayoutAllocation[]
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
   orderId               String               @unique
@@ -486,9 +487,23 @@ model OutletPayoutRequest {
   paidByUserId      String?
   outlet            Outlet    @relation(fields: [outletId], references: [id], onDelete: Restrict)
   payments          Payment[]
+  allocations       OutletPayoutAllocation[]
 
   @@index([outletId, status, requestedAt])
   @@index([status, requestedAt])
+}
+
+model OutletPayoutAllocation {
+  id        String              @id @default(cuid())
+  requestId String
+  paymentId String
+  amount    Float
+  request   OutletPayoutRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  payment   Payment             @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  createdAt DateTime            @default(now())
+
+  @@unique([requestId, paymentId])
+  @@index([paymentId])
 }
 
 model CommissionCollection {

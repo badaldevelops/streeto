@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BusinessPushNotifications, { prepareBusinessAlertsFromGesture } from "@/app/components/BusinessPushNotifications";
 
@@ -24,6 +25,7 @@ type Stats = {
   todaysSales: number;
   outlets: number;
   products: number;
+  walletTotalEarned?: number;
 };
 
 export default function BusinessAdminPage() {
@@ -32,6 +34,7 @@ export default function BusinessAdminPage() {
   const [user, setUser] = useState<User | null>(null);
   const [company, setCompany] = useState<Company | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
+  const [walletTotalEarned, setWalletTotalEarned] = useState(0);
 
   const [loading, setLoading] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -103,6 +106,7 @@ export default function BusinessAdminPage() {
 
         setCompany(companyData.company);
         setStats(statsData.stats);
+        setWalletTotalEarned(Number(statsData.stats.walletTotalEarned) || 0);
       } catch (error) {
         console.error(error);
 
@@ -285,7 +289,7 @@ products and outlets from one place.
               </div>
             </div>
 
-            <div className="flex shrink-0 lg:flex-col lg:items-end">
+            <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-col lg:items-end">
               <div className="mb-3 hidden text-right lg:block">
                 <p className="text-xs font-medium text-orange-100">
                   Business Admin
@@ -295,6 +299,11 @@ products and outlets from one place.
                   Manage your business
                 </p>
               </div>
+
+              <Link href="/business-admin/payouts" aria-label={`Wallet · total earnings ${walletTotalEarned.toLocaleString("en-IN", { style: "currency", currency: "INR" })}`} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/50 bg-white/15 px-3 py-2 text-left text-white shadow-sm backdrop-blur transition hover:bg-white/25 sm:px-4">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5 shrink-0" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="15" rx="2.5" /><path d="M3 9h18M16 14h2" /><path d="M6 5V3.8A1.8 1.8 0 0 1 7.8 2h10.4A1.8 1.8 0 0 1 20 3.8V5" /></svg>
+                <span><span className="block text-[10px] font-bold uppercase tracking-wide text-orange-50">Wallet</span><span className="block text-sm font-black">₹{walletTotalEarned.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span></span>
+              </Link>
 
               <button
                 type="button"

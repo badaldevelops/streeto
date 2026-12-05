@@ -9,7 +9,7 @@ export async function GET() {
   }
 
   try {
-    const [outlets, payments, payoutRequests] = await Promise.all([
+    const [outlets, payments, payoutAllocations, payoutRequests] = await Promise.all([
       prisma.outlet.findMany({
         select: { id: true, name: true, address: true, company: { select: { name: true, upiId: true } } },
         orderBy: [{ company: { name: "asc" } }, { name: "asc" }],
@@ -42,6 +42,10 @@ export async function GET() {
         },
         orderBy: { createdAt: "desc" },
       }),
+      prisma.outletPayoutAllocation.findMany({
+        where: { payment: { method: "ONLINE", status: "PAID" } },
+        select: { paymentId: true, amount: true, request: { select: { status: true } } },
+      }),
       prisma.outletPayoutRequest.findMany({
         where: { status: "PENDING" },
         select: {
@@ -59,17 +63,30 @@ export async function GET() {
               company: { select: { name: true, upiId: true } },
             },
           },
-          _count: { select: { payments: true } },
+          _count: { select: { payments: true, allocations: true } },
         },
         orderBy: { requestedAt: "asc" },
       }),
     ]);
 
+    const allocationsPaidByPayment = new Map<string, number>();
+    for (const allocation of payoutAllocations) {
+      if (allocation.request.status === "PAID") {
+        allocationsPaidByPayment.set(allocation.paymentId, (allocationsPaidByPayment.get(allocation.paymentId) ?? 0) + allocation.amount);
+      }
+    }
+
     const summaries = outlets.map((outlet) => {
       const outletPayments = payments.filter((payment) => payment.order.outlet.id === outlet.id);
       const settleablePayments = outletPayments.filter((payment) => payment.method === "ONLINE");
-      const pending = settleablePayments.filter((payment) => payment.outletPayoutStatus !== "PAID");
-      const paid = settleablePayments.filter((payment) => payment.outletPayoutStatus === "PAID");
+      const pending = settleablePayments.filter((payment) => {
+        const net = netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst);
+        return payment.outletPayoutStatus !== "PAID" && (net - (allocationsPaidByPayment.get(payment.id) ?? 0)) > 0.009;
+      });
+      const paid = settleablePayments.filter((payment) => {
+        const net = netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst);
+        return payment.outletPayoutStatus === "PAID" || (allocationsPaidByPayment.get(payment.id) ?? 0) >= net - 0.009;
+      });
       return {
         outletId: outlet.id,
         outletName: outlet.name,
@@ -78,9 +95,9 @@ export async function GET() {
         address: outlet.address,
         paidOrderCount: outletPayments.length,
         pendingCount: pending.length,
-        pendingAmount: roundMoney(pending.reduce((sum, payment) => sum + netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst), 0)),
+        pendingAmount: roundMoney(pending.reduce((sum, payment) => sum + Math.max(0, netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst) - (allocationsPaidByPayment.get(payment.id) ?? 0)), 0)),
         paidCount: paid.length,
-        paidAmount: roundMoney(paid.reduce((sum, payment) => sum + netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst), 0)),
+        paidAmount: roundMoney(settleablePayments.reduce((sum, payment) => sum + (payment.outletPayoutStatus === "PAID" ? netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst) : allocationsPaidByPayment.get(payment.id) ?? 0), 0)),
         commissionEarned: roundMoney(outletPayments.reduce((sum, payment) => sum + payment.order.platformCommission, 0)),
         commissionGst: roundMoney(outletPayments.reduce((sum, payment) => sum + payment.order.platformCommissionGst, 0)),
         netEarned: roundMoney(outletPayments.reduce((sum, payment) => sum + netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst), 0)),
@@ -95,7 +112,7 @@ export async function GET() {
           outletPayoutAmount: netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst),
           method: payment.method,
           platformCommission: payment.order.platformCommission,
-          payoutStatus: payment.outletPayoutStatus === "PAID" ? "RECORDED_PAID" : "PENDING",
+          payoutStatus: payment.outletPayoutStatus === "PAID" || (allocationsPaidByPayment.get(payment.id) ?? 0) >= netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst) - 0.009 ? "RECORDED_PAID" : "PENDING",
           payoutReference: payment.outletPayoutReference,
           payoutAt: payment.outletPayoutAt,
         })),
@@ -109,7 +126,7 @@ export async function GET() {
         id: request.id,
         amount: request.amount,
         requestedAt: request.requestedAt,
-        paymentCount: request._count.payments,
+        paymentCount: request._count.allocations || request._count.payments,
         outletId: request.outlet.id,
         outletName: request.outlet.name,
         businessName: request.outlet.company.name,
@@ -154,18 +171,18 @@ export async function PATCH(request: Request) {
     const result = await prisma.$transaction(async (tx) => {
       const payout = await tx.outletPayoutRequest.findUnique({
         where: { id: payoutRequestId },
-        select: { id: true, amount: true, status: true, _count: { select: { payments: true } } },
+        select: { id: true, amount: true, status: true, allocations: { select: { paymentId: true } }, _count: { select: { payments: true, allocations: true } } },
       });
       if (!payout) throw new Error("Payout request not found.");
       if (payout.status !== "PENDING") throw new Error("This payout request has already been processed.");
-      if (!payout._count.payments) throw new Error("This request has no payable orders.");
+      if (!payout._count.payments && !payout._count.allocations) throw new Error("This request has no payable orders.");
 
       const paidAt = new Date();
-      const payments = await tx.payment.updateMany({
+      const legacyPayments = await tx.payment.updateMany({
         where: { outletPayoutRequestId: payout.id, status: "PAID", outletPayoutStatus: "REQUESTED" },
         data: { outletPayoutStatus: "PAID", outletPayoutReference: utr, outletPayoutAt: paidAt },
       });
-      if (payments.count !== payout._count.payments) throw new Error("Payout records changed. Refresh the page before retrying.");
+      if (legacyPayments.count !== payout._count.payments) throw new Error("Payout records changed. Refresh the page before retrying.");
 
       const requestUpdate = await tx.outletPayoutRequest.updateMany({
         where: { id: payout.id, status: "PENDING" },
@@ -173,7 +190,32 @@ export async function PATCH(request: Request) {
       });
       if (requestUpdate.count !== 1) throw new Error("This payout request has already been processed.");
 
-      return { amount: payout.amount, paymentCount: payments.count, utr, paidAt };
+      const allocatedPaymentIds = [...new Set(payout.allocations.map((allocation) => allocation.paymentId))];
+      if (allocatedPaymentIds.length) {
+        const [allocations, allocationPayments] = await Promise.all([
+          tx.outletPayoutAllocation.findMany({
+            where: { paymentId: { in: allocatedPaymentIds }, request: { status: "PAID" } },
+            select: { paymentId: true, amount: true },
+          }),
+          tx.payment.findMany({
+            where: { id: { in: allocatedPaymentIds }, outletPayoutStatus: "PENDING" },
+            select: { id: true, amount: true, order: { select: { platformCommission: true, platformCommissionGst: true } } },
+          }),
+        ]);
+        const paidByPayment = new Map<string, number>();
+        for (const allocation of allocations) paidByPayment.set(allocation.paymentId, (paidByPayment.get(allocation.paymentId) ?? 0) + allocation.amount);
+        for (const payment of allocationPayments) {
+          const net = netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst);
+          if ((paidByPayment.get(payment.id) ?? 0) >= net - 0.009) {
+            await tx.payment.updateMany({
+              where: { id: payment.id, outletPayoutStatus: "PENDING" },
+              data: { outletPayoutStatus: "PAID", outletPayoutReference: utr, outletPayoutAt: paidAt },
+            });
+          }
+        }
+      }
+
+      return { amount: payout.amount, paymentCount: payout._count.allocations || legacyPayments.count, utr, paidAt };
     });
     return NextResponse.json({ success: true, payout: result });
   } catch (cause) {

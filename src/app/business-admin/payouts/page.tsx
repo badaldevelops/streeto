@@ -6,6 +6,7 @@ import Link from "next/link";
 type OutletPayout = {
   outletId: string;
   outletName: string;
+  totalEarned: number;
   dueAmount: number;
   withdrawableAmount: number;
   requestedAmount: number;
@@ -14,7 +15,7 @@ type OutletPayout = {
   paidCount: number;
   duePayments: Array<{ id: string; orderNumber: string; amount: number; grossAmount: number; commissionAmount: number; commissionGst: number; createdAt: string; payoutStatus: "PENDING" | "REQUESTED" }>;
   paidPayments: Array<{ orderNumber: string; amount: number; paidAt: string | null; reference: string | null }>;
-  requests: Array<{ id: string; amount: number; requestedAt: string }>;
+  requests: Array<{ id: string; amount: number; requestedAt: string; status: string; paidAt: string | null; utr: string | null }>;
 };
 
 const money = (value: number) => `₹${value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -23,6 +24,7 @@ export default function PayoutsPage() {
   const [outlets, setOutlets] = useState<OutletPayout[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
+  const [requestAmounts, setRequestAmounts] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -44,7 +46,12 @@ export default function PayoutsPage() {
   useEffect(() => { void load(); }, [load]);
 
   async function requestWithdrawal(outlet: OutletPayout) {
-    if (!window.confirm(`Send a withdrawal request for ${money(outlet.withdrawableAmount)} for ${outlet.outletName} to the Super Admin?`)) return;
+    const amount = Number(requestAmounts[outlet.outletId]);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > outlet.withdrawableAmount) {
+      setError(`Enter an amount from ₹0.01 up to ${money(outlet.withdrawableAmount)}.`);
+      return;
+    }
+    if (!window.confirm(`Send a withdrawal request for ${money(amount)} for ${outlet.outletName} to the Super Admin?`)) return;
     setSaving(outlet.outletId);
     setMessage("");
     setError("");
@@ -52,11 +59,12 @@ export default function PayoutsPage() {
       const response = await fetch("/api/business-admin/payouts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ outletId: outlet.outletId }),
+        body: JSON.stringify({ outletId: outlet.outletId, amount }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not request withdrawal.");
       setMessage(`A withdrawal request for ${money(data.payoutRequest.amount)} was sent to the Super Admin.`);
+      setRequestAmounts((current) => ({ ...current, [outlet.outletId]: "" }));
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not request withdrawal.");
@@ -65,7 +73,7 @@ export default function PayoutsPage() {
     }
   }
 
-  const totalBalance = outlets.reduce((sum, outlet) => sum + outlet.dueAmount, 0);
+  const totalBalance = outlets.reduce((sum, outlet) => sum + outlet.totalEarned, 0);
   const totalWithdrawable = outlets.reduce((sum, outlet) => sum + outlet.withdrawableAmount, 0);
   const totalRequested = outlets.reduce((sum, outlet) => sum + outlet.requestedAmount, 0);
 
@@ -74,13 +82,13 @@ export default function PayoutsPage() {
       <Link href="/business-admin" className="text-sm font-bold text-orange-700">← Business dashboard</Link>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.15em] text-orange-600">Outlet payouts</p>
-          <h1 className="mt-1 text-3xl font-black text-gray-900">Outlet earnings</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600">Review each outlet's net balance and send withdrawal requests to the Super Admin. The Super Admin records the payment and UTR.</p>
+          <p className="text-xs font-extrabold uppercase tracking-[0.15em] text-orange-600">Business wallet</p>
+          <h1 className="mt-1 text-3xl font-black text-gray-900">Earnings & withdrawals</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600">See earnings from paid orders, choose how much to withdraw, and track each request. The Super Admin pays requests by UPI and records the UTR.</p>
         </div>
         <div className="grid grid-cols-3 gap-2 text-right">
-          <BalanceCard label="Outlet balance" value={totalBalance} />
-          <BalanceCard label="Withdrawable" value={totalWithdrawable} />
+          <BalanceCard label="Total earned" value={totalBalance} />
+          <BalanceCard label="Available" value={totalWithdrawable} />
           <BalanceCard label="Requested" value={totalRequested} />
         </div>
       </div>
@@ -101,18 +109,21 @@ export default function PayoutsPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-5">
                 <div>
                   <h2 className="text-lg font-extrabold text-gray-900">{outlet.outletName}</h2>
-                  <p className="mt-1 text-xs text-gray-500">{outlet.dueCount} unpaid order{outlet.dueCount === 1 ? "" : "s"} · {outlet.paidCount} paid out</p>
+                  <p className="mt-1 text-xs text-gray-500">{outlet.dueCount} awaiting payout · {outlet.paidCount} fully paid out</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-5 text-right">
-                  <div><p className="text-xs font-bold text-gray-500">Outlet balance · net</p><p className="text-xl font-black text-orange-700">{money(outlet.dueAmount)}</p></div>
+                  <div><p className="text-xs font-bold text-gray-500">Total earned · net</p><p className="text-xl font-black text-orange-700">{money(outlet.totalEarned)}</p></div>
                   <div><p className="text-xs font-bold text-gray-500">Available to request</p><p className="text-lg font-black text-slate-800">{money(outlet.withdrawableAmount)}</p></div>
-                  {outlet.withdrawableAmount > 0 && <button type="button" onClick={() => void requestWithdrawal(outlet)} disabled={saving !== null} className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-extrabold text-white hover:bg-emerald-800 disabled:opacity-60">{saving === outlet.outletId ? "Sending…" : `Request ${money(outlet.withdrawableAmount)}`}</button>}
+                  {outlet.withdrawableAmount > 0 && <div className="flex items-end gap-2">
+                    <label className="text-left text-xs font-bold text-gray-600">Withdraw amount<input aria-label={`Withdrawal amount for ${outlet.outletName}`} type="number" min="0.01" step="0.01" max={outlet.withdrawableAmount.toFixed(2)} value={requestAmounts[outlet.outletId] ?? ""} onChange={(event) => setRequestAmounts((current) => ({ ...current, [outlet.outletId]: event.target.value }))} placeholder={`Up to ${money(outlet.withdrawableAmount)}`} className="mt-1 block min-h-11 w-40 rounded-xl border border-gray-200 px-3 text-sm font-semibold text-gray-900 outline-none focus:border-emerald-500" /></label>
+                    <button type="button" onClick={() => void requestWithdrawal(outlet)} disabled={saving !== null || !Number.isFinite(Number(requestAmounts[outlet.outletId])) || Number(requestAmounts[outlet.outletId]) <= 0 || Number(requestAmounts[outlet.outletId]) > outlet.withdrawableAmount} className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-extrabold text-white hover:bg-emerald-800 disabled:opacity-50">{saving === outlet.outletId ? "Sending…" : "Request withdrawal"}</button>
+                  </div>}
                 </div>
               </div>
 
               {outlet.requests.length > 0 && <div className="border-b border-blue-100 bg-blue-50 px-5 py-3 text-sm text-blue-900">
                 <p className="font-extrabold">Withdrawal request sent</p>
-                {outlet.requests.map((request) => <p key={request.id} className="mt-1">{money(request.amount)} · {new Date(request.requestedAt).toLocaleString("en-IN")} · Super Admin payment pending</p>)}
+                {outlet.requests.map((request) => <p key={request.id} className="mt-1">{money(request.amount)} · {new Date(request.requestedAt).toLocaleString("en-IN")} · {request.status === "PAID" ? `Paid${request.paidAt ? ` ${new Date(request.paidAt).toLocaleDateString("en-IN")}` : ""}${request.utr ? ` · UTR ${request.utr}` : ""}` : "Super Admin payment pending"}</p>)}
               </div>}
 
               {outlet.duePayments.length > 0 && <div className="overflow-x-auto">
