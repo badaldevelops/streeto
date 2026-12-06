@@ -13,7 +13,7 @@ type OutletPayout = {
   dueCount: number;
   paidAmount: number;
   paidCount: number;
-  duePayments: Array<{ id: string; orderNumber: string; amount: number; grossAmount: number; commissionAmount: number; commissionGst: number; createdAt: string; payoutStatus: "PENDING" | "REQUESTED" }>;
+  duePayments: Array<{ id: string; orderNumber: string; amount: number; grossAmount: number; createdAt: string; payoutStatus: "PENDING" | "REQUESTED" }>;
   paidPayments: Array<{ orderNumber: string; amount: number; paidAt: string | null; reference: string | null }>;
   requests: Array<{ id: string; amount: number; requestedAt: string; status: string; paidAt: string | null; utr: string | null }>;
 };
@@ -92,8 +92,8 @@ export default function PayoutsPage() {
         </div>
       </div>
 
-      <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-        Your balance is shown after deducting Qtoo's 2% fee on each paid order and 18% GST on that fee. No extra checkout charge is added to the customer bill. Cashfree processing fees, if any, may be deducted separately from the merchant settlement.
+      <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-950">
+        Qtoo is currently free for businesses. Your outlet balance shows the full customer payment. Payment processor charges, if any, may be deducted separately from the merchant settlement.
       </div>
 
       {message && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">{message}</p>}
@@ -111,7 +111,7 @@ export default function PayoutsPage() {
                   <p className="mt-1 text-xs text-gray-500">{outlet.dueCount} awaiting payout · {outlet.paidCount} fully paid out</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-5 text-right">
-                  <div><p className="text-xs font-bold text-gray-500">Total earned · net</p><p className="text-xl font-black text-orange-700">{money(outlet.totalEarned)}</p></div>
+                  <div><p className="text-xs font-bold text-gray-500">Total earned</p><p className="text-xl font-black text-orange-700">{money(outlet.totalEarned)}</p></div>
                   <div><p className="text-xs font-bold text-gray-500">Available to request</p><p className="text-lg font-black text-slate-800">{money(outlet.withdrawableAmount)}</p></div>
                   {outlet.withdrawableAmount > 0 && <div className="flex items-end gap-2">
                     <label className="text-left text-xs font-bold text-gray-600">Withdraw amount<input aria-label={`Withdrawal amount for ${outlet.outletName}`} type="number" min="0.01" step="0.01" max={outlet.withdrawableAmount.toFixed(2)} value={requestAmounts[outlet.outletId] ?? ""} onChange={(event) => setRequestAmounts((current) => ({ ...current, [outlet.outletId]: event.target.value }))} placeholder={`Up to ${money(outlet.withdrawableAmount)}`} className="mt-1 block min-h-11 w-40 rounded-xl border border-gray-200 px-3 text-sm font-semibold text-gray-900 outline-none focus:border-emerald-500" /></label>
@@ -126,9 +126,9 @@ export default function PayoutsPage() {
               </div>}
 
               {outlet.duePayments.length > 0 && <div className="overflow-x-auto">
-                <table className="w-full min-w-[600px] text-left text-sm">
-                  <thead className="bg-gray-50 text-xs uppercase text-gray-500"><tr><th className="px-5 py-3">Order</th><th className="px-5 py-3">Date</th><th className="px-5 py-3 text-right">Customer bill</th><th className="px-5 py-3 text-right">Qtoo fee 2%</th><th className="px-5 py-3 text-right">GST on fee</th><th className="px-5 py-3 text-right">Outlet net</th><th className="px-5 py-3">Payout</th></tr></thead>
-                  <tbody>{outlet.duePayments.map((payment) => <tr key={payment.id} className="border-t border-gray-100"><td className="px-5 py-3 font-semibold text-gray-800">{payment.orderNumber}</td><td className="px-5 py-3 text-gray-600">{new Date(payment.createdAt).toLocaleString("en-IN")}</td><td className="px-5 py-3 text-right">{money(payment.grossAmount)}</td><td className="px-5 py-3 text-right text-orange-700">−{money(payment.commissionAmount)}</td><td className="px-5 py-3 text-right text-orange-700">−{money(payment.commissionGst)}</td><td className="px-5 py-3 text-right font-bold text-gray-900">{money(payment.amount)}</td><td className="px-5 py-3">{payment.payoutStatus === "REQUESTED" ? <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-bold text-blue-800">Requested</span> : <span className="rounded-full bg-amber-50 px-2 py-1 text-xs font-bold text-amber-800">Available</span>}</td></tr>)}</tbody>
+                <table className="w-full min-w-[520px] text-left text-sm">
+                  <thead className="bg-gray-50 text-xs uppercase text-gray-500"><tr><th className="px-5 py-3">Order</th><th className="px-5 py-3">Date</th><th className="px-5 py-3 text-right">Customer paid</th><th className="px-5 py-3 text-right">Outlet earns</th><th className="px-5 py-3">Payout</th></tr></thead>
+                  <tbody>{outlet.duePayments.map((payment) => <tr key={payment.id} className="border-t border-gray-100"><td className="px-5 py-3 font-semibold text-gray-800">{payment.orderNumber}</td><td className="px-5 py-3 text-gray-600">{new Date(payment.createdAt).toLocaleString("en-IN")}</td><td className="px-5 py-3 text-right">{money(payment.grossAmount)}</td><td className="px-5 py-3 text-right font-bold text-gray-900">{money(payment.amount)}</td><td className="px-5 py-3">{payment.payoutStatus === "REQUESTED" ? <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-bold text-blue-800">Requested</span> : <span className="rounded-full bg-amber-50 px-2 py-1 text-xs font-bold text-amber-800">Available</span>}</td></tr>)}</tbody>
                 </table>
               </div>}
 

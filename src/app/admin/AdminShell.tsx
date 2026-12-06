@@ -12,7 +12,6 @@ const adminLinks = [
   { href: "/admin/outlets", label: "Businesses & outlets", group: "Platform", icon: "store" },
   { href: "/admin/delivery-staff", label: "Delivery team", group: "Platform", icon: "people" },
   { href: "/admin/settlements", label: "Settlements", group: "Finance", icon: "wallet" },
-  { href: "/admin/commissions", label: "Commission ledger", group: "Finance", icon: "chart" },
   { href: "/admin/workspace", label: "Operations workspace", group: "Operations", icon: "settings" },
 ];
 

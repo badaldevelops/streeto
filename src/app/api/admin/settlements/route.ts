@@ -80,13 +80,14 @@ export async function GET() {
       const outletPayments = payments.filter((payment) => payment.order.outlet.id === outlet.id);
       const settleablePayments = outletPayments.filter((payment) => payment.method === "ONLINE");
       const pending = settleablePayments.filter((payment) => {
-        const net = netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst);
-        return payment.outletPayoutStatus !== "PAID" && (net - (allocationsPaidByPayment.get(payment.id) ?? 0)) > 0.009;
+        return payment.outletPayoutStatus !== "PAID" && (payment.amount - (allocationsPaidByPayment.get(payment.id) ?? 0)) > 0.009;
       });
       const paid = settleablePayments.filter((payment) => {
-        const net = netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst);
-        return payment.outletPayoutStatus === "PAID" || (allocationsPaidByPayment.get(payment.id) ?? 0) >= net - 0.009;
+        return payment.outletPayoutStatus === "PAID" || (allocationsPaidByPayment.get(payment.id) ?? 0) >= payment.amount - 0.009;
       });
+      const outletAmount = (payment: typeof outletPayments[number]) => payment.outletPayoutStatus === "PAID"
+        ? netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst)
+        : roundMoney(payment.amount);
       return {
         outletId: outlet.id,
         outletName: outlet.name,
@@ -95,12 +96,10 @@ export async function GET() {
         address: outlet.address,
         paidOrderCount: outletPayments.length,
         pendingCount: pending.length,
-        pendingAmount: roundMoney(pending.reduce((sum, payment) => sum + Math.max(0, netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst) - (allocationsPaidByPayment.get(payment.id) ?? 0)), 0)),
+        pendingAmount: roundMoney(pending.reduce((sum, payment) => sum + Math.max(0, payment.amount - (allocationsPaidByPayment.get(payment.id) ?? 0)), 0)),
         paidCount: paid.length,
-        paidAmount: roundMoney(settleablePayments.reduce((sum, payment) => sum + (payment.outletPayoutStatus === "PAID" ? netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst) : allocationsPaidByPayment.get(payment.id) ?? 0), 0)),
-        commissionEarned: roundMoney(outletPayments.reduce((sum, payment) => sum + payment.order.platformCommission, 0)),
-        commissionGst: roundMoney(outletPayments.reduce((sum, payment) => sum + payment.order.platformCommissionGst, 0)),
-        netEarned: roundMoney(outletPayments.reduce((sum, payment) => sum + netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst), 0)),
+        paidAmount: roundMoney(settleablePayments.reduce((sum, payment) => sum + (payment.outletPayoutStatus === "PAID" ? outletAmount(payment) : allocationsPaidByPayment.get(payment.id) ?? 0), 0)),
+        netEarned: roundMoney(outletPayments.reduce((sum, payment) => sum + outletAmount(payment), 0)),
         orders: outletPayments.map((payment) => ({
           paymentId: payment.id,
           orderId: payment.order.id,
@@ -108,11 +107,9 @@ export async function GET() {
           orderDate: payment.order.createdAt,
           paidAt: payment.createdAt,
           amount: payment.amount,
-          commissionGst: payment.order.platformCommissionGst,
-          outletPayoutAmount: netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst),
+          outletPayoutAmount: outletAmount(payment),
           method: payment.method,
-          platformCommission: payment.order.platformCommission,
-          payoutStatus: payment.outletPayoutStatus === "PAID" || (allocationsPaidByPayment.get(payment.id) ?? 0) >= netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst) - 0.009 ? "RECORDED_PAID" : "PENDING",
+          payoutStatus: payment.outletPayoutStatus === "PAID" || (allocationsPaidByPayment.get(payment.id) ?? 0) >= payment.amount - 0.009 ? "RECORDED_PAID" : "PENDING",
           payoutReference: payment.outletPayoutReference,
           payoutAt: payment.outletPayoutAt,
         })),
@@ -141,12 +138,10 @@ export async function GET() {
         paidAmount: roundMoney(summaries.reduce((sum, outlet) => sum + outlet.paidAmount, 0)),
         outletCount: outlets.length,
         paidOrderCount: summaries.reduce((sum, outlet) => sum + outlet.paidOrderCount, 0),
-        commissionEarned: roundMoney(summaries.reduce((sum, outlet) => sum + outlet.commissionEarned, 0)),
-        commissionGst: roundMoney(summaries.reduce((sum, outlet) => sum + outlet.commissionGst, 0)),
         netEarned: roundMoney(summaries.reduce((sum, outlet) => sum + outlet.netEarned, 0)),
         pendingRequestCount: payoutRequests.length,
       },
-      note: "For new orders, Qtoo commission is 2% of the total bill with 18% GST on that commission. The outlet payout is customer payment less the fee and GST. Cashfree processing fees, if applicable, are a separate deduction from the merchant settlement. UPI is paid directly to the business account; this report does not initiate or independently verify bank transfers.",
+      note: "Qtoo currently charges no platform commission. Unpaid outlet balances include the full customer payment. Previously completed payouts remain recorded as paid. Payment processor fees, if applicable, are separate. UPI is paid directly to the business account; this report does not initiate or independently verify bank transfers.",
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Load super admin settlement overview error:", error);
@@ -205,7 +200,7 @@ export async function PATCH(request: Request) {
         const paidByPayment = new Map<string, number>();
         for (const allocation of allocations) paidByPayment.set(allocation.paymentId, (paidByPayment.get(allocation.paymentId) ?? 0) + allocation.amount);
         for (const payment of allocationPayments) {
-          const net = netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst);
+          const net = roundMoney(payment.amount);
           if ((paidByPayment.get(payment.id) ?? 0) >= net - 0.009) {
             await tx.payment.updateMany({
               where: { id: payment.id, outletPayoutStatus: "PENDING" },

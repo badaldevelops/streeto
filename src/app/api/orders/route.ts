@@ -419,10 +419,10 @@ if (
     const total = Math.round(
       (subtotal + sgstAmount + cgstAmount + deliveryCharge) * 100
     ) / 100;
-    // Qtoo charges the outlet 2% of the full bill. GST is charged on Qtoo's fee,
-    // not added to the customer's checkout amount.
-    const platformCommission = Math.round(total * 0.02 * 100) / 100;
-    const platformCommissionGst = Math.round(platformCommission * 0.18 * 100) / 100;
+    // Qtoo is currently free for businesses. Keep these fields at zero so no
+    // platform fee is deducted from the outlet's earnings.
+    const platformCommission = 0;
+    const platformCommissionGst = 0;
       if (orderType === "DELIVERY") {
   const outletLatitude = outlet.latitude;
   const outletLongitude = outlet.longitude;

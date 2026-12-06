@@ -59,7 +59,7 @@ export async function GET() {
     dueCount: number;
     paidAmount: number;
     paidCount: number;
-    duePayments: Array<{ id: string; orderNumber: string; amount: number; grossAmount: number; commissionAmount: number; commissionGst: number; createdAt: Date; payoutStatus: string }>;
+    duePayments: Array<{ id: string; orderNumber: string; amount: number; grossAmount: number; createdAt: Date; payoutStatus: string }>;
     paidPayments: Array<{ orderNumber: string; amount: number; paidAt: Date | null; reference: string | null }>;
     requests: Array<{ id: string; amount: number; requestedAt: Date; status: string; paidAt: Date | null; utr: string | null }>;
   }>();
@@ -97,7 +97,11 @@ export async function GET() {
       paidPayments: [],
       requests: [],
     };
-    const payoutAmount = netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst);
+    // Historical completed payouts retain their recorded net amount. All balances
+    // that are still payable are now commission-free and use the full customer payment.
+    const payoutAmount = payment.outletPayoutStatus === "PAID"
+      ? netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst)
+      : roundMoney(payment.amount);
     summary.totalEarned += payoutAmount;
     if (payment.outletPayoutStatus === "PAID") {
       summary.paidAmount += payoutAmount;
@@ -126,8 +130,6 @@ export async function GET() {
         orderNumber: payment.order.orderNumber,
         amount: payoutAmount,
         grossAmount: payment.amount,
-        commissionAmount: payment.order.platformCommission,
-        commissionGst: payment.order.platformCommissionGst,
         createdAt: payment.createdAt,
         payoutStatus: legacyRequested || allocated.pending > 0 ? "REQUESTED" : "PENDING",
       });
@@ -149,7 +151,7 @@ export async function GET() {
   return NextResponse.json({
     success: true,
     outlets: [...outlets.values()].sort((a, b) => a.outletName.localeCompare(b.outletName)),
-    note: "Outlet balance is the net amount after Qtoo's 2% fee and 18% GST on that fee. Cashfree processing fees, if applicable, are deducted separately from the merchant settlement.",
+    note: "Qtoo currently charges no platform commission. Available outlet balances use the full customer payment. Payment processor charges, if applicable, are separate.",
   });
 }
 
@@ -184,7 +186,7 @@ export async function POST(request: Request) {
           outletPayoutStatus: "PENDING",
           order: { status: { not: "CANCELLED" }, outletId: outlet.id },
         },
-        select: { id: true, amount: true, order: { select: { platformCommission: true, platformCommissionGst: true } } },
+        select: { id: true, amount: true },
         orderBy: { createdAt: "asc" },
       });
       if (!duePayments.length) throw new Error("This outlet has no withdrawable balance.");
@@ -198,7 +200,7 @@ export async function POST(request: Request) {
       for (const allocation of existingAllocations) allocatedByPayment.set(allocation.paymentId, (allocatedByPayment.get(allocation.paymentId) ?? 0) + allocation.amount);
       const availableByPayment = duePayments.map((payment) => ({
         paymentId: payment.id,
-        cents: Math.max(0, Math.round(netOutletAmount(payment.amount, payment.order.platformCommission, payment.order.platformCommissionGst) * 100) - Math.round((allocatedByPayment.get(payment.id) ?? 0) * 100)),
+        cents: Math.max(0, Math.round(payment.amount * 100) - Math.round((allocatedByPayment.get(payment.id) ?? 0) * 100)),
       }));
       const requestedCents = Math.round(requestedAmount * 100);
       const availableCents = availableByPayment.reduce((sum, payment) => sum + payment.cents, 0);

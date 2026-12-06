@@ -10,10 +10,8 @@ type SettlementOrder = {
   orderDate: string;
   paidAt: string;
   amount: number;
-  commissionGst: number;
   outletPayoutAmount: number;
   method: "ONLINE" | "UPI";
-  platformCommission: number;
   payoutStatus: "PENDING" | "RECORDED_PAID";
   payoutReference: string | null;
   payoutAt: string | null;
@@ -28,8 +26,6 @@ type OutletSettlement = {
   paidOrderCount: number;
   pendingCount: number;
   pendingAmount: number;
-  commissionEarned: number;
-  commissionGst: number;
   netEarned: number;
   paidCount: number;
   paidAmount: number;
@@ -39,7 +35,7 @@ type OutletSettlement = {
 type SettlementData = {
   summaries: OutletSettlement[];
   payoutRequests: Array<{ id: string; amount: number; requestedAt: string; paymentCount: number; outletId: string; outletName: string; businessName: string; address: string | null; phone: string | null; upiId: string | null; bankLast4: string | null; bankIfsc: string | null }>;
-  totals: { pendingAmount: number; paidAmount: number; outletCount: number; paidOrderCount: number; commissionEarned: number; commissionGst: number; netEarned: number; pendingRequestCount: number };
+  totals: { pendingAmount: number; paidAmount: number; outletCount: number; paidOrderCount: number; netEarned: number; pendingRequestCount: number };
   note: string;
 };
 
@@ -132,16 +128,14 @@ export default function AdminSettlementsPage() {
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <SummaryCard label="Outlets" value={String(data.totals.outletCount)} />
             <SummaryCard label="Successful online orders" value={String(data.totals.paidOrderCount)} />
-            <SummaryCard label="Qtoo 2% fee earned" value={money(data.totals.commissionEarned)} />
-            <SummaryCard label="GST on Qtoo fee" value={money(data.totals.commissionGst)} />
-            <SummaryCard label="Outlet net earnings" value={money(data.totals.netEarned)} />
+            <SummaryCard label="Outlet earnings" value={money(data.totals.netEarned)} />
             <SummaryCard label="Outlet amount pending" value={money(data.totals.pendingAmount)} highlight />
             <SummaryCard label="Withdrawal requests" value={String(data.totals.pendingRequestCount)} highlight={data.totals.pendingRequestCount > 0} />
             <SummaryCard label="Transfer recorded" value={money(data.totals.paidAmount)} />
           </div>
 
-          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-            <strong>How settlements work:</strong> Qtoo charges a 2% fee on each paid order, plus 18% GST on that fee. The outlet's net amount is the customer payment minus the fee and GST. No extra fee is added at customer checkout. Cashfree processing fees may be deducted separately from the merchant settlement. The app records UTRs but does not initiate bank transfers.
+          <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-950">
+            <strong>Qtoo is currently commission-free.</strong> Unpaid outlet balances include the full customer payment. Previously completed payouts remain recorded as paid. Payment processor fees may be deducted separately. The app records UTRs but does not initiate bank transfers.
           </div>
 
           <section className="mt-6 overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-sm">
@@ -175,8 +169,7 @@ export default function AdminSettlementsPage() {
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-gray-100 p-5">
                 <div><h2 className="text-lg font-extrabold text-gray-900">{outlet.outletName}</h2><p className="mt-1 text-sm text-gray-600">{outlet.businessName}{outlet.address ? ` · ${outlet.address}` : ""}</p><p className="mt-1 text-xs text-gray-500">{outlet.paidOrderCount} successful order{outlet.paidOrderCount === 1 ? "" : "s"}</p></div>
                 <div className="flex flex-wrap gap-5 text-right">
-                  <div><p className="text-xs font-bold text-gray-500">Qtoo fee + GST</p><p className="text-lg font-black text-orange-700">{money(outlet.commissionEarned + outlet.commissionGst)}</p></div>
-                  <div><p className="text-xs font-bold text-gray-500">Outlet net earned</p><p className="text-lg font-black text-gray-900">{money(outlet.netEarned)}</p></div>
+                  <div><p className="text-xs font-bold text-gray-500">Outlet earnings</p><p className="text-lg font-black text-gray-900">{money(outlet.netEarned)}</p></div>
                   <div><p className="text-xs font-bold text-gray-500">Pending</p><p className="text-xl font-black text-orange-700">{money(outlet.pendingAmount)}</p><p className="text-xs text-gray-500">{outlet.pendingCount} orders</p></div>
                   <div><p className="text-xs font-bold text-gray-500">Transfer recorded</p><p className="text-xl font-black text-emerald-700">{money(outlet.paidAmount)}</p><p className="text-xs text-gray-500">{outlet.paidCount} orders</p></div>
                 </div>
@@ -187,8 +180,8 @@ export default function AdminSettlementsPage() {
               </div>
               {outlet.orders.length ? <div className="overflow-x-auto">
                 <table className="w-full min-w-[1050px] text-left text-sm">
-                  <thead className="bg-gray-50 text-xs uppercase text-gray-500"><tr><th className="px-5 py-3">Order</th><th className="px-5 py-3">Order date</th><th className="px-5 py-3">Payment</th><th className="px-5 py-3">Outlet payout</th><th className="px-5 py-3">UTR / note</th><th className="px-5 py-3 text-right">Customer paid</th><th className="px-5 py-3 text-right">Qtoo fee 2%</th><th className="px-5 py-3 text-right">GST 18%</th><th className="px-5 py-3 text-right">Outlet earns</th></tr></thead>
-                  <tbody>{outlet.orders.map((order) => <tr key={order.paymentId} className="border-t border-gray-100"><td className="px-5 py-3 font-bold text-gray-800">{order.orderNumber}</td><td className="px-5 py-3 text-gray-600">{new Date(order.orderDate).toLocaleString("en-IN")}</td><td className="px-5 py-3"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">{order.method === "UPI" ? "UPI confirmed" : "Cashfree paid"}</span></td><td className="px-5 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${order.payoutStatus === "RECORDED_PAID" ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-800"}`}>{order.payoutStatus === "RECORDED_PAID" ? `Recorded${order.payoutAt ? ` · ${new Date(order.payoutAt).toLocaleDateString("en-IN")}` : ""}` : "Pending"}</span></td><td className="px-5 py-3 text-gray-600">{order.payoutReference || "—"}</td><td className="px-5 py-3 text-right text-gray-700">{money(order.amount)}</td><td className="px-5 py-3 text-right text-orange-700">{money(order.platformCommission)}</td><td className="px-5 py-3 text-right text-orange-700">{money(order.commissionGst)}</td><td className="px-5 py-3 text-right font-extrabold text-gray-900">{money(order.outletPayoutAmount)}</td></tr>)}</tbody>
+                  <thead className="bg-gray-50 text-xs uppercase text-gray-500"><tr><th className="px-5 py-3">Order</th><th className="px-5 py-3">Order date</th><th className="px-5 py-3">Payment</th><th className="px-5 py-3">Outlet payout</th><th className="px-5 py-3">UTR / note</th><th className="px-5 py-3 text-right">Customer paid</th><th className="px-5 py-3 text-right">Outlet earns</th></tr></thead>
+                  <tbody>{outlet.orders.map((order) => <tr key={order.paymentId} className="border-t border-gray-100"><td className="px-5 py-3 font-bold text-gray-800">{order.orderNumber}</td><td className="px-5 py-3 text-gray-600">{new Date(order.orderDate).toLocaleString("en-IN")}</td><td className="px-5 py-3"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">{order.method === "UPI" ? "UPI confirmed" : "Cashfree paid"}</span></td><td className="px-5 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${order.payoutStatus === "RECORDED_PAID" ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-800"}`}>{order.payoutStatus === "RECORDED_PAID" ? `Recorded${order.payoutAt ? ` · ${new Date(order.payoutAt).toLocaleDateString("en-IN")}` : ""}` : "Pending"}</span></td><td className="px-5 py-3 text-gray-600">{order.payoutReference || "—"}</td><td className="px-5 py-3 text-right text-gray-700">{money(order.amount)}</td><td className="px-5 py-3 text-right font-extrabold text-gray-900">{money(order.outletPayoutAmount)}</td></tr>)}</tbody>
                 </table>
               </div> : <p className="p-5 text-sm text-gray-500">There are no successful online payments for this outlet yet.</p>}
             </section>)}

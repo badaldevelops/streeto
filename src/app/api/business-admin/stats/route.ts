@@ -87,15 +87,11 @@ export async function GET() {
             status: "PAID",
             order: { status: { not: "CANCELLED" }, outlet: { companyId } },
           },
-          select: {
-            amount: true,
-            order: { select: { platformCommission: true, platformCommissionGst: true } },
-          },
+          select: { amount: true },
         }),
       ]);
 
-    const walletTotalEarned = Math.round(walletPayments.reduce((sum, payment) =>
-      sum + Math.max(0, Math.round((payment.amount - payment.order.platformCommission - payment.order.platformCommissionGst) * 100) / 100), 0) * 100) / 100;
+    const walletTotalEarned = Math.round(walletPayments.reduce((sum, payment) => sum + payment.amount, 0) * 100) / 100;
 
     return NextResponse.json({
       success: true,

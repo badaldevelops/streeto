@@ -442,15 +442,6 @@ export default function AdminPage() {
 
         <section className="admin-section flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1">
-            <p className="admin-section-label">Platform Earnings</p>
-            <h2 className="admin-section-title">Outlet commission ledger</h2>
-            <p className="admin-section-description">See commission due by business and record UPI payments you have received.</p>
-          </div>
-          <button type="button" onClick={() => router.push("/admin/commissions")} className="admin-button w-full shrink-0 sm:w-auto">Open Commission Ledger →</button>
-        </section>
-
-        <section className="admin-section flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 flex-1">
             <p className="admin-section-label">Outlet payouts</p>
             <h2 className="admin-section-title">All outlet settlements</h2>
             <p className="admin-section-description">See each outlet’s pending amount, recorded transfers, and paid-order details.</p>
