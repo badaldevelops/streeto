@@ -1,8 +1,8 @@
 .admin-page {
   min-height: 100vh;
   background:
-    radial-gradient(circle at 0% 0%, rgba(0, 0, 0, 0.05), transparent 28%),
-    linear-gradient(135deg, #f8fafc 0%, #eef1f5 100%);
+    radial-gradient(circle at 0% 0%, rgba(243, 34, 43, 0.075), transparent 30%),
+    linear-gradient(135deg, #fffaf6 0%, #f7f8fb 100%);
   padding: 28px 18px;
 }
 
@@ -16,8 +16,8 @@
   overflow: hidden;
   border-radius: 28px;
   background:
-    radial-gradient(circle at 90% 0%, #374151 0, transparent 35%),
-    linear-gradient(135deg, #050505 0%, #171717 100%);
+    radial-gradient(circle at 90% 0%, #fb923c 0, transparent 36%),
+    linear-gradient(125deg, #e92336 0%, #f33a25 52%, #f97316 100%);
   color: #fff;
   padding: 34px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
@@ -91,7 +91,7 @@
   border-radius: 13px;
   padding: 12px 19px;
   background: #fff;
-  color: #000;
+  color: #d84318;
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
@@ -100,8 +100,8 @@
 
 .admin-logout:hover {
   transform: translateY(-2px);
-  background: #e5e7eb;
-  box-shadow: 0 10px 25px rgba(0,0,0,.18);
+  background: #fff4ec;
+  box-shadow: 0 10px 25px rgba(131, 39, 13, .16);
 }
 
 .admin-logout:disabled {
@@ -137,21 +137,22 @@
 }
 
 .admin-stat {
-  border: 1px solid #e5e7eb;
+  border: 1px solid #f0e8e3;
   border-radius: 22px;
   background: #fff;
   padding: 23px;
-  box-shadow: 0 8px 25px rgba(0,0,0,.035);
+  box-shadow: 0 8px 25px rgba(99, 56, 34, .045);
   transition: .25s ease;
 }
 
 .admin-stat:hover {
   transform: translateY(-4px);
-  box-shadow: 0 18px 40px rgba(0,0,0,.08);
+  border-color: #ffd8c6;
+  box-shadow: 0 18px 40px rgba(99, 56, 34, .09);
 }
 
 .admin-stat-label {
-  color: #4b5563;
+  color: #b84b2d;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: .12em;
@@ -160,7 +161,7 @@
 
 .admin-stat-value {
   margin-top: 10px;
-  color: #111827;
+  color: #202b3b;
   font-size: 34px;
   line-height: 1;
   font-weight: 850;
@@ -175,11 +176,11 @@
 
 .admin-section {
   margin-top: 22px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #f0e8e3;
   border-radius: 26px;
   background: #fff;
   padding: 30px;
-  box-shadow: 0 8px 25px rgba(0,0,0,.035);
+  box-shadow: 0 8px 25px rgba(99, 56, 34, .045);
 }
 
 .admin-section-label {
@@ -192,7 +193,7 @@
 
 .admin-section-title {
   margin-top: 7px;
-  color: #111827;
+  color: #202b3b;
   font-size: 25px;
   font-weight: 850;
   letter-spacing: -.03em;
@@ -232,11 +233,11 @@
 .admin-select {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e6eaf0;
   border-radius: 13px;
   background: #f9fafb;
   padding: 13px 14px;
-  color: #111827;
+  color: #253144;
   font-size: 14px;
   outline: none;
   transition: .2s ease;
@@ -249,16 +250,16 @@
 
 .admin-input:focus,
 .admin-select:focus {
-  border-color: #111827;
+  border-color: #f47a45;
   background: #fff;
-  box-shadow: 0 0 0 4px rgba(0,0,0,.055);
+  box-shadow: 0 0 0 4px rgba(243, 34, 43, .09);
 }
 
 .admin-button {
   border: 0;
   border-radius: 13px;
   padding: 13px 21px;
-  background: #000;
+  background: linear-gradient(110deg, #ed2937, #f97316);
   color: #fff;
   font-size: 13px;
   font-weight: 800;
@@ -268,8 +269,8 @@
 
 .admin-button:hover {
   transform: translateY(-2px);
-  background: #262626;
-  box-shadow: 0 12px 28px rgba(0,0,0,.15);
+  background: linear-gradient(110deg, #d92132, #ea580c);
+  box-shadow: 0 12px 28px rgba(243, 34, 43, .2);
 }
 
 .admin-button:disabled {
@@ -304,19 +305,19 @@
   position: relative;
   min-width: 0;
   min-height: 210px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #f0e8e3;
   border-radius: 22px;
   background: #fff;
   padding: 25px;
   text-align: left;
-  box-shadow: 0 8px 25px rgba(0,0,0,.035);
+  box-shadow: 0 8px 25px rgba(99, 56, 34, .045);
   transition: .25s ease;
 }
 
 .admin-management-card:hover {
   transform: translateY(-5px);
-  border-color: #111827;
-  box-shadow: 0 20px 45px rgba(0,0,0,.09);
+  border-color: #f97345;
+  box-shadow: 0 20px 45px rgba(99, 56, 34, .1);
 }
 
 .admin-management-icon {
@@ -326,14 +327,14 @@
   align-items: center;
   justify-content: center;
   border-radius: 14px;
-  background: #f3f4f6;
+  background: #fff0e8;
   font-size: 21px;
 }
 
 .admin-management-title {
   overflow-wrap: anywhere;
   margin-top: 18px;
-  color: #111827;
+  color: #263244;
   font-size: 18px;
   font-weight: 850;
 }
@@ -355,7 +356,7 @@
   gap: 12px;
   align-items: center;
   justify-content: space-between;
-  color: #271126;
+  color: #cf481c;
   font-size: 13px;
   font-weight: 800;
   overflow-wrap: anywhere;
@@ -366,7 +367,7 @@
   top: 22px;
   right: 22px;
   border-radius: 999px;
-  background: #000;
+  background: linear-gradient(135deg, #ef2938, #f97316);
   padding: 6px 11px;
   color: #fff;
   font-size: 11px;
