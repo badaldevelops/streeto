@@ -302,9 +302,11 @@
 }
 
 .admin-management-card {
+  display: flex;
+  flex-direction: column;
   position: relative;
   min-width: 0;
-  min-height: 210px;
+  min-height: 230px;
   border: 1px solid #f0e8e3;
   border-radius: 22px;
   background: #fff;
@@ -348,14 +350,13 @@
 }
 
 .admin-management-footer {
-  position: absolute;
-  right: 25px;
-  bottom: 23px;
-  left: 25px;
   display: flex;
   gap: 12px;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 17px;
   color: #cf481c;
   font-size: 13px;
   font-weight: 800;
