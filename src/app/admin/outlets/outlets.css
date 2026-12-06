@@ -3,13 +3,13 @@
   background:
     radial-gradient(
       circle at 0% 0%,
-      rgba(0, 0, 0, 0.05),
+      rgba(243, 34, 43, 0.06),
       transparent 28%
     ),
     linear-gradient(
       135deg,
-      #f8fafc 0%,
-      #eef1f5 100%
+      #fffaf6 0%,
+      #f7f8fb 100%
     );
   padding: 24px 18px;
 }
@@ -30,16 +30,16 @@
   background:
     radial-gradient(
       circle at 90% 0%,
-      #374151,
+      #fb923c,
       transparent 35%
     ),
     linear-gradient(
       135deg,
-      #050505 0%,
-      #171717 100%
+      #e92336 0%,
+      #f97316 100%
     );
   box-shadow:
-    0 25px 60px rgba(0, 0, 0, 0.18);
+    0 25px 60px rgba(185, 52, 28, 0.16);
 }
 
 .outlets-hero::after {
@@ -64,7 +64,7 @@
 }
 
 .outlets-back:hover {
-  color: #000;
+  color: #c2410c;
   transform: translateX(-2px);
 }
 
@@ -206,9 +206,9 @@
 
 .city-card:hover {
   transform: translateY(-5px);
-  border-color: #111827;
+  border-color: #f97345;
   box-shadow:
-    0 20px 45px rgba(0,0,0,.09);
+    0 20px 45px rgba(99,56,34,.09);
 }
 
 .city-card-top {
@@ -235,7 +235,7 @@
 }
 
 .city-card:hover .city-arrow {
-  color: #000;
+  color: #c2410c;
   transform: translateX(3px);
 }
 

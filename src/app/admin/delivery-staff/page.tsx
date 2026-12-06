@@ -207,7 +207,7 @@ export default function DeliveryStaffPage() {
             <button
               type="submit"
               disabled={creating}
-              className="w-full rounded-xl bg-black px-4 py-3 font-semibold text-white hover:bg-gray-800 disabled:opacity-50"
+              className="w-full rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
             >
               {creating
                 ? "Creating..."

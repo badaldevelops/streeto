@@ -136,7 +136,7 @@ export default function AdminCommissionsPage() {
                 <input required type="number" step="0.01" min="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3" placeholder="₹0.00" />
                 <label className="mt-4 block text-sm font-bold text-gray-700">UPI reference (optional)</label>
                 <input value={reference} onChange={(event) => setReference(event.target.value)} maxLength={100} className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3" placeholder="Transaction reference" />
-                <button disabled={saving || !companyId || !amount} className="mt-5 w-full rounded-xl bg-gray-900 px-4 py-3 font-extrabold text-white disabled:opacity-50">{saving ? "Saving…" : "Record amount received"}</button>
+                <button disabled={saving || !companyId || !amount} className="mt-5 w-full rounded-xl bg-orange-600 px-4 py-3 font-extrabold text-white disabled:opacity-50">{saving ? "Saving…" : "Record amount received"}</button>
               </form>
 
               <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-lg sm:p-6">

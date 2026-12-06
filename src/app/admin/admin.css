@@ -297,7 +297,7 @@
 
 .admin-management-grid {
   display: grid;
-  grid-template-columns: minmax(0, 380px);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
   gap: 17px;
 }
 

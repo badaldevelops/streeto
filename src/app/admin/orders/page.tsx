@@ -495,7 +495,7 @@ export default function AdminOrdersPage() {
                         assigningOrderId ===
                         order.id
                       }
-                      className="rounded-xl bg-black px-5 py-3 text-sm font-semibold text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="rounded-xl bg-orange-600 px-5 py-3 text-sm font-semibold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {assigningOrderId ===
                       order.id
