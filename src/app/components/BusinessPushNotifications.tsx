@@ -6,7 +6,7 @@ import { enableOrderSounds } from "@/lib/order-notifications";
 import { VAPID_PUBLIC_KEY } from "@/lib/push-vapid-public";
 
 type SetupState = "checking" | "waiting" | "ready" | "blocked" | "unsupported" | "paused" | "error";
-const soundPreferenceKey = "streeto:admin-order-sound-enabled";
+const soundPreferenceKey = "qtoo:admin-order-sound-enabled";
 let setupInProgress: Promise<string | null> | null = null;
 
 function isIosDevice() {
@@ -51,7 +51,7 @@ export function prepareBusinessAlertsFromGesture() {
   void audioReady.then((ready) => {
     if (!ready) return;
     try { window.sessionStorage.setItem(soundPreferenceKey, "true"); } catch { /* Session only. */ }
-    window.dispatchEvent(new Event("streeto:business-audio-ready"));
+    window.dispatchEvent(new Event("qtoo:business-audio-ready"));
   });
 
   if (!supportsPush()) {
@@ -68,7 +68,7 @@ export function prepareBusinessAlertsFromGesture() {
   setupInProgress = (async () => {
     const permission = await permissionRequest;
     if (permission !== "granted") {
-      window.dispatchEvent(new Event("streeto:business-alerts-updated"));
+      window.dispatchEvent(new Event("qtoo:business-alerts-updated"));
       return permission === "denied"
         ? "Notifications are blocked in this browser or phone settings. Allow them there to receive new order alerts."
         : "Allow notifications in the browser prompt to receive order alerts.";
@@ -82,7 +82,7 @@ export function prepareBusinessAlertsFromGesture() {
         applicationServerKey: decodeKey(VAPID_PUBLIC_KEY),
       });
     const result = await saveSubscription(subscription);
-    window.dispatchEvent(new Event("streeto:business-alerts-updated"));
+    window.dispatchEvent(new Event("qtoo:business-alerts-updated"));
     return result.pushConfigured === false
       ? "The device is saved, but the Cloudflare Worker is missing its push key."
       : null;
@@ -165,7 +165,7 @@ export default function BusinessPushNotifications({ isOpen }: { isOpen: boolean 
       void restoreSubscription();
     }
 
-    window.addEventListener("streeto:business-alerts-updated", onAlertsUpdated);
+    window.addEventListener("qtoo:business-alerts-updated", onAlertsUpdated);
     void restoreSubscription();
     if (isOpen) {
       window.addEventListener("pointerdown", onFirstGesture, { once: true });
@@ -173,7 +173,7 @@ export default function BusinessPushNotifications({ isOpen }: { isOpen: boolean 
     }
     return () => {
       cancelled = true;
-      window.removeEventListener("streeto:business-alerts-updated", onAlertsUpdated);
+      window.removeEventListener("qtoo:business-alerts-updated", onAlertsUpdated);
       window.removeEventListener("pointerdown", onFirstGesture);
       window.removeEventListener("keydown", onFirstGesture);
     };

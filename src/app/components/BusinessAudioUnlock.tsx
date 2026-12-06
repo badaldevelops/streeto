@@ -11,7 +11,7 @@ export default function BusinessAudioUnlock() {
       void enableOrderSounds().then((ready) => {
         if (!ready) return;
         unlocked = true;
-        window.dispatchEvent(new Event("streeto:business-audio-ready"));
+        window.dispatchEvent(new Event("qtoo:business-audio-ready"));
         window.removeEventListener("pointerdown", unlock);
         window.removeEventListener("keydown", unlock);
       });

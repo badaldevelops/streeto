@@ -1,5 +1,6 @@
-const trackingKey = "streeto:orders-awaiting-confirmation";
-export const customerOrderTrackedEvent = "streeto:customer-order-tracked";
+const trackingKey = "qtoo:orders-awaiting-confirmation";
+const legacyTrackingKey = "streeto:orders-awaiting-confirmation";
+export const customerOrderTrackedEvent = "qtoo:customer-order-tracked";
 
 export type TrackedCustomerOrder = {
   id: string;
@@ -143,7 +144,7 @@ export function readTrackedCustomerOrders(): TrackedCustomerOrder[] {
   }
 
   try {
-    const saved = window.localStorage.getItem(trackingKey);
+    const saved = window.localStorage.getItem(trackingKey) ?? window.localStorage.getItem(legacyTrackingKey);
     const parsed: unknown = saved ? JSON.parse(saved) : [];
     const maxAge = 7 * 24 * 60 * 60 * 1000;
 

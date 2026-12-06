@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import OrderAcceptanceAlert from "@/app/components/OrderAcceptanceAlert";
 
-const seenOrdersKey = "streeto:business-alerts-seen-orders";
+const seenOrdersKey = "qtoo:business-alerts-seen-orders";
+const legacySeenOrdersKey = "streeto:business-alerts-seen-orders";
 
 type IncomingOrder = {
   id: string;
@@ -31,7 +32,7 @@ export default function BusinessOrderMonitor() {
     let stopped = false;
     let inFlight = false;
     try {
-      const saved = JSON.parse(window.localStorage.getItem(seenOrdersKey) || "[]");
+      const saved = JSON.parse(window.localStorage.getItem(seenOrdersKey) || window.localStorage.getItem(legacySeenOrdersKey) || "[]");
       if (Array.isArray(saved)) {
         seenOrderIds.current = new Set(saved.filter((id): id is string => typeof id === "string"));
       }

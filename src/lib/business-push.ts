@@ -54,7 +54,7 @@ export async function sendNewOrderPush(
               data: JSON.stringify({
                 title: "New Qtoo order",
                 body: `Payment received. Order #${order.orderNumber} · ₹${order.total.toFixed(0)} is confirmed.`,
-                tag: `streeto-order-${order.id}`,
+                tag: `qtoo-order-${order.id}`,
                 data: { url: `/business-admin/orders?orderId=${encodeURIComponent(order.id)}` },
               }),
               // Keep a new order queued while a phone is asleep or temporarily offline.

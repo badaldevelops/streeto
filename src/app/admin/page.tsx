@@ -17,7 +17,6 @@ type Stats = {
   todaysOrders: number;
   todaysSales: number;
   onlineOrders: number;
-  offlineOrders: number;
   totalOutlets: number;
 };
 
@@ -412,19 +411,6 @@ export default function AdminPage() {
             </p>
           </div>
 
-          <div className="admin-stat">
-            <p className="admin-stat-label">
-              Offline Orders
-            </p>
-
-            <p className="admin-stat-value">
-              {stats?.offlineOrders ?? 0}
-            </p>
-
-            <p className="admin-stat-description">
-              Counter / offline orders
-            </p>
-          </div>
         </section>
 
         <section className="admin-section" aria-labelledby="food-license-expiry-title">

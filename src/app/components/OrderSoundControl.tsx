@@ -21,14 +21,14 @@ export default function OrderSoundControl({ active }: { active: boolean }) {
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") void activate();
     };
-    window.addEventListener("streeto:business-audio-ready", onAudioReady);
+    window.addEventListener("qtoo:business-audio-ready", onAudioReady);
     window.addEventListener("focus", onAudioReady);
     document.addEventListener("visibilitychange", onVisibilityChange);
     // Attempt playback setup as soon as the incoming-order popup mounts.
     void activate();
     return () => {
       cancelled = true;
-      window.removeEventListener("streeto:business-audio-ready", onAudioReady);
+      window.removeEventListener("qtoo:business-audio-ready", onAudioReady);
       window.removeEventListener("focus", onAudioReady);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };

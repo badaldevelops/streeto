@@ -20,11 +20,12 @@ type CustomerOrderStatus = {
 
 type ReadyOrderNotice = Pick<CustomerOrderStatus, "id" | "orderNumber" | "type">;
 
-const dismissedReadyOrdersKey = "streeto:ready-orders-dismissed";
+const dismissedReadyOrdersKey = "qtoo:ready-orders-dismissed";
+const legacyDismissedReadyOrdersKey = "streeto:ready-orders-dismissed";
 
 function readDismissedReadyOrderIds() {
   try {
-    const saved = window.localStorage.getItem(dismissedReadyOrdersKey);
+    const saved = window.localStorage.getItem(dismissedReadyOrdersKey) ?? window.localStorage.getItem(legacyDismissedReadyOrdersKey);
     const parsed: unknown = saved ? JSON.parse(saved) : [];
     return Array.isArray(parsed)
       ? parsed.filter((id): id is string => typeof id === "string")
@@ -94,7 +95,7 @@ export default function CustomerOrderSoundMonitor() {
     }
 
     function syncFromStorage(event: StorageEvent) {
-      if (event.key === "streeto:orders-awaiting-confirmation") {
+      if (event.key === "qtoo:orders-awaiting-confirmation") {
         syncTrackedOrders();
       }
     }

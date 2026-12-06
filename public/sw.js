@@ -23,7 +23,7 @@ self.addEventListener("push", (event) => {
         body: message.body || "Open the dashboard to review the order.",
         icon: "/icon.png",
         badge: "/icon.png",
-        tag: message.tag || "streeto-new-order",
+        tag: message.tag || "qtoo-new-order",
         renotify: true,
         requireInteraction: true,
         silent: false,

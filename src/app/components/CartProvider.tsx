@@ -11,7 +11,8 @@ import {
 import { readProductAddOns, type ProductAddOn } from "@/lib/product-addons";
 import type { ProductVariant } from "@/lib/product-variants";
 
-const cartStorageKey = "streeto:customer-cart";
+const cartStorageKey = "qtoo:customer-cart";
+const legacyCartStorageKey = "streeto:customer-cart";
 const cartSyncEvent = "qtoo:customer-cart-sync";
 
 type CartItem = {
@@ -71,8 +72,11 @@ export function CartProvider({
 
   useEffect(() => {
     try {
-      const stored = window.localStorage.getItem(cartStorageKey);
+      const stored = window.localStorage.getItem(cartStorageKey) ?? window.localStorage.getItem(legacyCartStorageKey);
       const parsed: unknown = stored ? JSON.parse(stored) : [];
+      if (stored && !window.localStorage.getItem(cartStorageKey)) {
+        window.localStorage.setItem(cartStorageKey, stored);
+      }
       if (Array.isArray(parsed)) {
         const restoredItems = parsed.filter((item): item is Omit<CartItem, "addOns" | "lineId" | "variant"> & Partial<Pick<CartItem, "addOns" | "lineId" | "variant">> =>
           item && typeof item.productId === "string" &&
