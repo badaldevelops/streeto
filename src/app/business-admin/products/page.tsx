@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { readProductVariants } from "@/lib/product-variants";
+import MenuBannerManager from "./MenuBannerManager";
 
 type OutletProduct = {
   id: string;
@@ -33,6 +34,8 @@ export default function BusinessAdminProductsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [productActionId, setProductActionId] = useState("");
+  const [companyId, setCompanyId] = useState("");
+  const [menuBannerUpdatedAt, setMenuBannerUpdatedAt] = useState<string | null>(null);
 
   async function loadProducts() {
     try {
@@ -51,6 +54,8 @@ export default function BusinessAdminProductsPage() {
       }
 
       setProducts(data.products || []);
+      setCompanyId(data.companyId || "");
+      setMenuBannerUpdatedAt(data.menuBannerUpdatedAt || null);
     } catch (error) {
       console.error("Load business products error:", error);
       setError("Something went wrong while loading products.");
@@ -213,6 +218,14 @@ export default function BusinessAdminProductsPage() {
             </div>
           </div>
         </div>
+
+        {companyId && (
+          <MenuBannerManager
+            companyId={companyId}
+            initialUpdatedAt={menuBannerUpdatedAt}
+            onUpdated={setMenuBannerUpdatedAt}
+          />
+        )}
 
         {/* Summary */}
         {!loading && !error && (

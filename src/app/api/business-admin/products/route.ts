@@ -49,7 +49,7 @@ export async function GET() {
       );
     }
 
-    const products = await prisma.product.findMany({
+    const [products, menuBanner] = await Promise.all([prisma.product.findMany({
       where: {
         companyId: user.companyId,
       },
@@ -71,10 +71,15 @@ export async function GET() {
       orderBy: {
         createdAt: "desc",
       },
-    });
+    }), prisma.companyMenuBanner.findUnique({
+      where: { companyId: user.companyId },
+      select: { updatedAt: true },
+    })]);
 
     return NextResponse.json({
       success: true,
+      companyId: user.companyId,
+      menuBannerUpdatedAt: menuBanner?.updatedAt.toISOString() ?? null,
       products,
     });
   } catch (error) {

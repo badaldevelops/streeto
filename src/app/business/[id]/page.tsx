@@ -52,6 +52,7 @@ if (user?.role === "SUPER_ADMIN") {
       id: true,
       name: true,
       isOpen: true,
+      menuBanner: { select: { updatedAt: true } },
       outlets: {
         where: {
           isActive: true,
@@ -162,10 +163,25 @@ if (user?.role === "SUPER_ADMIN") {
       {/* HERO */}
       <section className="px-3 pb-5 pt-3 sm:px-6 sm:pb-8 sm:pt-7 lg:px-8">
         <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[24px] bg-gradient-to-br from-gray-950 via-gray-900 to-orange-950 px-5 py-4 text-white shadow-[0_18px_45px_rgba(0,0,0,0.14)] sm:rounded-[32px] sm:px-10 sm:py-8 lg:px-14">
-          <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-orange-500/20 blur-2xl" />
-          <div className="absolute -bottom-28 right-24 h-64 w-64 rounded-full bg-red-500/10 blur-3xl" />
+          {business.menuBanner ? (
+            <>
+              <img
+                src={`/api/business-menu-banner/${encodeURIComponent(business.id)}?v=${encodeURIComponent(business.menuBanner.updatedAt.toISOString())}`}
+                alt={`${business.name} menu banner`}
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-black/15" />
+            </>
+          ) : (
+            <>
+              <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-orange-500/20 blur-2xl" />
+              <div className="absolute -bottom-28 right-24 h-64 w-64 rounded-full bg-red-500/10 blur-3xl" />
+            </>
+          )}
 
-          <div className="relative max-w-3xl">
+          <div className="relative z-10 max-w-3xl">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.13em] text-white backdrop-blur sm:mb-5 sm:px-4 sm:py-2 sm:text-xs">
               <span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.8)]" />
               {business.isOpen ? "Now accepting orders" : "Store closed"}
@@ -182,9 +198,9 @@ if (user?.role === "SUPER_ADMIN") {
 
           </div>
 
-          <div className="absolute bottom-4 right-5 hidden h-44 w-44 items-center justify-center rounded-full border border-white/10 bg-white/5 text-8xl shadow-2xl backdrop-blur sm:flex lg:bottom-8 lg:right-12 lg:h-52 lg:w-52">
+          {!business.menuBanner && <div className="absolute bottom-4 right-5 hidden h-44 w-44 items-center justify-center rounded-full border border-white/10 bg-white/5 text-8xl shadow-2xl backdrop-blur sm:flex lg:bottom-8 lg:right-12 lg:h-52 lg:w-52">
             🍽️
-          </div>
+          </div>}
         </div>
       </section>
 

@@ -31,6 +31,7 @@ model Company {
   nativePushTokens         BusinessNativePushToken[]
   commissionCollections    CommissionCollection[]
   supportTickets           SupportTicket[]
+  menuBanner               CompanyMenuBanner?
 
   @@index([verificationStatus, verificationSubmittedAt])
   @@index([isActive, createdAt])
@@ -185,6 +186,15 @@ model Product {
   orderItems     OrderItem[]
   outletProducts OutletProduct[]
   company        Company         @relation(fields: [companyId], references: [id])
+}
+
+model CompanyMenuBanner {
+  id          String   @id @default(cuid())
+  companyId   String   @unique
+  contentType String
+  data        Bytes
+  updatedAt   DateTime @updatedAt
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
 }
 
 model OutletProduct {
