@@ -11,6 +11,7 @@ type OutletResult = {
   outletName: string;
   companyId: string;
   companyName: string;
+  menuBannerUpdatedAt: string | null;
   isOpen: boolean;
   deliveryEnabled: boolean;
   canDeliver: boolean;
@@ -145,6 +146,7 @@ export default function CustomerLocation() {
           <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-1 text-[9px] font-black text-amber-800 sm:px-2 sm:text-xs">★ {outlet.averageRating === null ? "New" : outlet.averageRating.toFixed(1)}</span>
         </div>
         <p className="mt-1 min-h-4 line-clamp-1 text-[10px] font-semibold text-gray-500 sm:min-h-5 sm:text-xs">{outlet.companyName}</p>
+        {outlet.menuBannerUpdatedAt && <img src={`/api/business-menu-banner/${encodeURIComponent(outlet.companyId)}?v=${encodeURIComponent(outlet.menuBannerUpdatedAt)}`} alt={`${outlet.companyName} menu`} loading="lazy" decoding="async" className="mt-2 aspect-[16/7] w-full rounded-xl border border-orange-50 bg-orange-50 object-cover" />}
         <div className="mt-2 flex min-h-5 flex-wrap content-start gap-1 text-[9px] font-bold sm:min-h-6 sm:text-[10px]">
           {(outlet.foodType === "VEG" || outlet.foodType === "BOTH") && <span className="rounded-full bg-green-50 px-2 py-0.5 text-green-700">Veg</span>}
           {(outlet.foodType === "NON_VEG" || outlet.foodType === "BOTH") && <span className="rounded-full bg-red-50 px-2 py-0.5 text-red-700">Non-veg</span>}

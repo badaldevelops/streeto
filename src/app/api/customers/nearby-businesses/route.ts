@@ -139,6 +139,7 @@ export async function GET(request: Request) {
             id: true,
             name: true,
             isOpen: true,
+            menuBanner: { select: { updatedAt: true } },
           },
         },
 
@@ -202,6 +203,7 @@ export async function GET(request: Request) {
 
           companyId: outlet.company.id,
           companyName: outlet.company.name,
+          menuBannerUpdatedAt: outlet.company.menuBanner?.updatedAt.toISOString() ?? null,
           isOpen: outlet.company.isOpen,
 
           businessType: outlet.businessType,
