@@ -260,7 +260,18 @@ export default function BusinessAdminOrdersPage() {
 
         const data = await response.json();
 
-        if (!response.ok || !data.authenticated) {
+        if (response.status === 401) {
+          router.push("/login");
+          return;
+        }
+
+        if (!response.ok) {
+          setError("We couldn't verify your session because the server is temporarily unavailable. Your login is still saved; check your connection and refresh.");
+          setLoading(false);
+          return;
+        }
+
+        if (!data.authenticated) {
           router.push("/login");
           return;
         }
@@ -280,7 +291,8 @@ setPollingEnabled(true);
           error
         );
 
-        router.push("/login");
+        setError("Connection interrupted while checking your session. Your login is still saved; check your connection and refresh.");
+        setLoading(false);
       }
     }
 

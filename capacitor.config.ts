@@ -6,7 +6,9 @@ const config: CapacitorConfig = {
   webDir: "www",
   server: {
     // The authenticated Business app is served by the existing production app.
-    url: "https://business.qtoo.in",
+    // The public website root is the APK download page; open the actual
+    // business app directly when launched inside the Android APK.
+    url: "https://business.qtoo.in/business-login",
     cleartext: false,
     allowNavigation: ["business.qtoo.in"],
   },

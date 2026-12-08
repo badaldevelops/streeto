@@ -31,19 +31,27 @@ if (app === "customer") {
   const themeColor = app === "business" ? "#174b3a" : "#3b317c";
   const icon = app === "business" ? "/icon-business.png" : "/icon-admin.svg";
   const iconType = app === "business" ? "image/png" : "image/svg+xml";
-  const businessImports = app === "business"
-    ? 'import BusinessAudioUnlock from "@/app/components/BusinessAudioUnlock";\nimport BusinessAdminOrderAlerts from "@/app/components/BusinessAdminOrderAlerts";\nimport NativeBusinessPushNotifications from "@/app/components/NativeBusinessPushNotifications";\nimport BusinessAppDownloadBanner from "@/app/components/BusinessAppDownloadBanner";\n'
-    : "";
-  const businessComponents = app === "business" ? "<BusinessAppDownloadBanner /><BusinessAudioUnlock /><BusinessAdminOrderAlerts /><NativeBusinessPushNotifications />" : "";
-  await writeFile(path.join(appDir, "layout.tsx"), `import type { Metadata, Viewport } from "next";\nimport { Geist } from "next/font/google";\nimport "./globals.css";\n${businessImports}const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });\nexport const metadata: Metadata = { title: "${displayName}", applicationName: "${displayName}", manifest: "/manifest.webmanifest", icons: { icon: [{ url: "${icon}", type: "${iconType}" }], apple: [{ url: "${icon}", type: "${iconType}" }] }, appleWebApp: { title: "${displayName}", capable: true, statusBarStyle: "default" }, description: "${app === "business" ? "Manage your Qtoo business and outlets." : "Manage the Qtoo marketplace."}" };\nexport const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, themeColor: "${themeColor}" };\nexport default function RootLayout({ children }: LayoutProps<"/">) { return <html lang="en" className={\`${"${geist.variable}"} h-full antialiased\`}><body className="min-h-full">${businessComponents}{children}</body></html>; }\n`);
+  const fontImport = app === "business" ? "" : 'import { Geist } from "next/font/google";\n';
+  const fontSetup = app === "business" ? "" : 'const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });\n';
+  const fontClass = app === "business" ? "h-full antialiased" : "${geist.variable} h-full antialiased";
+  await writeFile(path.join(appDir, "layout.tsx"), `import type { Metadata, Viewport } from "next";\n${fontImport}import "./globals.css";\n${fontSetup}export const metadata: Metadata = { title: "${displayName}", applicationName: "${displayName}", manifest: "/manifest.webmanifest", icons: { icon: [{ url: "${icon}", type: "${iconType}" }], apple: [{ url: "${icon}", type: "${iconType}" }] }, appleWebApp: { title: "${displayName}", capable: true, statusBarStyle: "default" }, description: "${app === "business" ? "Manage your Qtoo business and outlets." : "Manage the Qtoo marketplace."}" };\nexport const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, themeColor: "${themeColor}" };\nexport default function RootLayout({ children }: LayoutProps<"/">) { return <html lang="en" className={\`${fontClass}\`}><body className="min-h-full">{children}</body></html>; }\n`);
   const rootPage = app === "business" ? 'import { redirect } from "next/navigation"; export default function Home() { redirect("/business-login"); }\n' : 'import { redirect } from "next/navigation"; export default function Home() { redirect("/login"); }\n';
-  await writeFile(path.join(appDir, "page.tsx"), rootPage);
+  if (app === "business") {
+    await copy("business-app");
+    for (const route of ["privacy", "terms", "support"]) await copy(route);
+  }
+  const publicRootPage = app === "business"
+    ? 'export { default, metadata } from "./business-app/page";\n'
+    : rootPage;
+  await writeFile(path.join(appDir, "page.tsx"), publicRootPage);
   const routeSet = app === "business"
     ? ["business-login", "login", "business-register", "business-admin", "forgot-password", "reset-password"]
       : ["login", "admin", "forgot-password", "reset-password"];
   for (const route of routeSet) await copy(route);
   const routeLayout = app === "business" ? "business-admin/layout.tsx" : "admin/layout.tsx";
-  const routeLayoutContent = "export default function AppRoleLayout({ children }: { children: React.ReactNode }) { return children; }\n";
+  const routeLayoutContent = app === "business"
+    ? 'import BusinessAudioUnlock from "@/app/components/BusinessAudioUnlock";\nimport BusinessAdminOrderAlerts from "@/app/components/BusinessAdminOrderAlerts";\nimport NativeBusinessPushNotifications from "@/app/components/NativeBusinessPushNotifications";\nimport BusinessAppDownloadBanner from "@/app/components/BusinessAppDownloadBanner";\nexport default function BusinessAppLayout({ children }: { children: React.ReactNode }) { return <><BusinessAppDownloadBanner /><BusinessAudioUnlock /><BusinessAdminOrderAlerts /><NativeBusinessPushNotifications />{children}</>; }\n'
+    : "export default function AppRoleLayout({ children }: { children: React.ReactNode }) { return children; }\n";
   await writeFile(path.join(appDir, routeLayout), routeLayoutContent);
   const proxyDir = path.join(appDir, "api", "[[...path]]");
   await mkdir(proxyDir, { recursive: true });

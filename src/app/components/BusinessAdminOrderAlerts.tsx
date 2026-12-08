@@ -1,12 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+import { Capacitor } from "@capacitor/core";
 import BusinessOrderMonitor from "@/app/components/BusinessOrderMonitor";
+
+const subscribe = () => () => undefined;
 
 export default function BusinessAdminOrderAlerts() {
   const [authorized, setAuthorized] = useState(false);
+  const isNative = useSyncExternalStore(subscribe, () => Capacitor.isNativePlatform(), () => false);
 
   useEffect(() => {
+    if (Capacitor.isNativePlatform()) return;
     let cancelled = false;
     let inFlight = false;
 
@@ -52,7 +58,7 @@ export default function BusinessAdminOrderAlerts() {
     };
   }, []);
 
-  if (!authorized) return null;
+  if (!authorized || isNative) return null;
 
   return <BusinessOrderMonitor />;
 }
