@@ -78,7 +78,9 @@ export default function BusinessOrderMonitor() {
       if (event.data?.type === "QTOO_NEW_ORDER_PAID") void load();
     };
     void load();
-    const timer = window.setInterval(() => void load(), 4000);
+    // Push messages provide the immediate wake-up; this lighter poll is the
+    // fallback for browsers that delay or block push delivery.
+    const timer = window.setInterval(() => void load(), 15000);
     const refreshWhenVisible = () => {
       if (document.visibilityState === "visible") void load();
     };

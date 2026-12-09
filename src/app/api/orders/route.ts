@@ -239,13 +239,30 @@ if (
             in: outletProductIds,
           },
         },
-        include: {
+        select: {
+          id: true,
+          outletId: true,
+          productId: true,
+          addOns: true,
+          variants: true,
+          price: true,
+          sgstRate: true,
+          cgstRate: true,
+          isAvailable: true,
           outlet: {
-            include: {
+            select: {
+              id: true,
+              companyId: true,
+              deliveryEnabled: true,
+              deliveryCharge: true,
+              gstin: true,
+              latitude: true,
+              longitude: true,
+              deliveryRadiusKm: true,
               company: { select: { isActive: true, isOpen: true } },
             },
           },
-          product: true,
+          product: { select: { isActive: true } },
         },
       });
 
@@ -577,8 +594,13 @@ customerLongitude:
 
         },
 
-        include: {
-          items: true,
+        select: {
+          id: true,
+          orderNumber: true,
+          type: true,
+          status: true,
+          queueNumber: true,
+          total: true,
           outlet: {
             select: {
               id: true,

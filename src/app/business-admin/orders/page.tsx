@@ -281,8 +281,7 @@ export default function BusinessAdminOrdersPage() {
   return;
 }
 
-await loadOrders(true);
-await loadDeliveryStaff();
+await Promise.all([loadOrders(true), loadDeliveryStaff()]);
 setPollingEnabled(true);
         
       } catch (error) {

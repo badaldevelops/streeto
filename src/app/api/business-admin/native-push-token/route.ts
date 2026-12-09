@@ -17,16 +17,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Business Admin access required." }, { status: 403 });
     }
 
-    const body = await request.json().catch(() => null) as { token?: unknown } | null;
+    const body = await request.json().catch(() => null) as { token?: unknown; soundVersion?: unknown } | null;
     const token = typeof body?.token === "string" ? body.token.trim() : "";
+    const soundVersion = body?.soundVersion === 3 ? 3 : 2;
     if (token.length < 20 || token.length > 8192 || !/^[A-Za-z0-9:_-]+$/.test(token)) {
       return NextResponse.json({ error: "Invalid Android push token." }, { status: 400 });
     }
 
     await prisma.businessNativePushToken.upsert({
       where: { token },
-      create: { token, userId: user.id, companyId: user.companyId },
-      update: { userId: user.id, companyId: user.companyId },
+      create: { token, userId: user.id, companyId: user.companyId, soundVersion },
+      update: { userId: user.id, companyId: user.companyId, soundVersion },
     });
 
     return NextResponse.json({ success: true });

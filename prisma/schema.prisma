@@ -155,14 +155,15 @@ model BusinessPushSubscription {
 }
 
 model BusinessNativePushToken {
-  id        String   @id @default(cuid())
-  token     String   @unique
-  userId    String
-  companyId String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id             String   @id @default(cuid())
+  token          String   @unique
+  userId         String
+  companyId      String
+  soundVersion   Int      @default(2)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([companyId])
   @@index([userId])

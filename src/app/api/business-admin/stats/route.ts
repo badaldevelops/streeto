@@ -36,7 +36,7 @@ export async function GET() {
     const endOfToday = new Date();
     endOfToday.setHours(23, 59, 59, 999);
 
-    const [todaysOrders, todaysSales, outlets, products, walletPayments] =
+    const [todaysOrders, todaysSales, outlets, products, walletTotal] =
       await Promise.all([
         prisma.order.count({
           where: {
@@ -81,17 +81,17 @@ export async function GET() {
             isActive: true,
           },
         }),
-        prisma.payment.findMany({
+        prisma.payment.aggregate({
           where: {
             method: "ONLINE",
             status: "PAID",
             order: { status: { not: "CANCELLED" }, outlet: { companyId } },
           },
-          select: { amount: true },
+          _sum: { amount: true },
         }),
       ]);
 
-    const walletTotalEarned = Math.round(walletPayments.reduce((sum, payment) => sum + payment.amount, 0) * 100) / 100;
+    const walletTotalEarned = Math.round((walletTotal._sum.amount ?? 0) * 100) / 100;
 
     return NextResponse.json({
       success: true,

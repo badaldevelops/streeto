@@ -70,20 +70,13 @@ export async function GET(request: Request) {
       ? radiusKm / (111.32 * Math.max(Math.cos((latitude * Math.PI) / 180), 0.01))
       : 180;
 
-    const outlets = await prisma.outlet.findMany({
-      where: {
+    const baseOutletWhere = {
         isActive: true,
         company: { isActive: true },
-        ...(hasLocation && !search && !directory
+        ...(hasLocation && !directory
           ? {
-              latitude: { not: null },
-              longitude: { not: null },
-            }
-          : {}),
-        ...(hasLocation && !search && !directory
-          ? {
-              latitude: { gte: latitude - latitudeRange, lte: latitude + latitudeRange },
-              longitude: { gte: longitude - longitudeRange, lte: longitude + longitudeRange },
+              latitude: { not: null, gte: latitude - latitudeRange, lte: latitude + latitudeRange },
+              longitude: { not: null, gte: longitude - longitudeRange, lte: longitude + longitudeRange },
             }
           : {}),
         ...(search
@@ -117,7 +110,10 @@ export async function GET(request: Request) {
               ],
             }
           : {}),
-      },
+      };
+
+    let outlets = await prisma.outlet.findMany({
+      where: baseOutletWhere,
 
       select: {
         id: true,
@@ -148,6 +144,33 @@ export async function GET(request: Request) {
       orderBy: { name: "asc" },
       take: directory ? 1000 : 250,
     });
+
+    // Keep food/outlet searches local by default, then fall back to the full
+    // directory if there are no matching outlets inside the nearby radius.
+    if (hasLocation && search && !outlets.length) {
+      const { latitude: _latitude, longitude: _longitude, ...directoryWhere } = baseOutletWhere;
+      outlets = await prisma.outlet.findMany({
+        where: directoryWhere,
+        select: {
+          id: true,
+          name: true,
+          city: true,
+          locality: true,
+          businessType: true,
+          foodType: true,
+          address: true,
+          latitude: true,
+          longitude: true,
+          deliveryRadiusKm: true,
+          deliveryCharge: true,
+          deliveryEnabled: true,
+          locationUpdatedAt: true,
+          company: { select: { id: true, name: true, isOpen: true, menuBanner: { select: { updatedAt: true } } } },
+        },
+        orderBy: { name: "asc" },
+        take: 250,
+      });
+    }
 
     // Outlet search suggestions only need outlet/business names. Avoid the
     // aggregate ratings query until a nearby/search result actually needs it.

@@ -93,7 +93,7 @@ export async function GET(request: Request) {
               },
             },
           },
-          delivery: {
+          delivery: pendingOnly ? false : {
             select: {
               id: true,
               status: true,

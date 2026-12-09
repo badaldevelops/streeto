@@ -8,7 +8,13 @@ import { PushNotifications, type ActionPerformed, type PushNotificationSchema } 
 
 // Android keeps channel importance and presentation settings once created.
 // Use a new id so existing installs receive the high-importance heads-up channel.
-const orderChannelId = "qtoo_order_alerts_v2";
+const legacyOrderChannelId = "qtoo_order_alerts_v2";
+const customerRingChannelId = "qtoo_customer_ring_v3";
+const legacyOrderSound = "qtoo_order_bell.mp3";
+const customerRingSound = "qtoo_customer_order_ring.mp3";
+const soundVersion = Capacitor.isPluginAvailable("QtooOrderAudio") ? 3 : 2;
+const orderChannelId = soundVersion >= 3 ? customerRingChannelId : legacyOrderChannelId;
+const orderSound = soundVersion >= 3 ? customerRingSound : legacyOrderSound;
 
 type DeviceSettingsPlugin = {
   openNotificationSettings(): Promise<void>;
@@ -40,7 +46,7 @@ async function saveToken(token: string) {
   const response = await fetch("/api/business-admin/native-push-token", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token }),
+    body: JSON.stringify({ token, soundVersion }),
   });
   const result = await response.json().catch(() => ({})) as { error?: string };
   if (!response.ok) throw new Error(result.error || "Unable to register this device for order alerts.");
@@ -52,7 +58,7 @@ async function createOrderChannel() {
     name: "New business orders",
     description: "Alerts for paid orders sent to your business.",
     importance: 5,
-    sound: "qtoo_order_bell.mp3",
+    sound: orderSound,
     visibility: 1,
     vibration: true,
     lights: true,
@@ -107,7 +113,7 @@ export default function NativeBusinessPushNotifications() {
                 title: notification.title || "New Qtoo order",
                 body: notification.body || "A new paid order is ready to review.",
                 channelId: orderChannelId,
-                sound: "qtoo_order_bell.mp3",
+                sound: orderSound,
                 extra: notification.data,
               }],
             });

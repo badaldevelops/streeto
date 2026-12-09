@@ -100,7 +100,7 @@ export async function sendNativeBusinessOrderPush(
   try {
     const devices = await prisma.businessNativePushToken.findMany({
       where: { companyId },
-      select: { id: true, token: true },
+      select: { id: true, token: true, soundVersion: true },
     });
     if (!devices.length) return;
 
@@ -129,13 +129,25 @@ export async function sendNativeBusinessOrderPush(
     };
 
     await Promise.allSettled(devices.map(async (device) => {
+      const usesCustomerRing = device.soundVersion >= 3;
+      const deviceMessage = {
+        ...message,
+        android: {
+          ...message.android,
+          notification: {
+            ...message.android.notification,
+            channel_id: usesCustomerRing ? "qtoo_customer_ring_v3" : "qtoo_order_alerts_v2",
+            sound: usesCustomerRing ? "qtoo_customer_order_ring" : "qtoo_order_bell",
+          },
+        },
+      };
       const response = await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(account.projectId)}/messages:send`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ message: { ...message, token: device.token } }),
+        body: JSON.stringify({ message: { ...deviceMessage, token: device.token } }),
         signal: AbortSignal.timeout(5000),
       });
 
