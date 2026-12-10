@@ -11,8 +11,7 @@ import {
 import { readProductAddOns, type ProductAddOn } from "@/lib/product-addons";
 import type { ProductVariant } from "@/lib/product-variants";
 
-const cartStorageKey = "qtoo:customer-cart";
-const legacyCartStorageKey = "streeto:customer-cart";
+const cartStoragePrefix = "qtoo:customer-cart:v2:";
 const cartSyncEvent = "qtoo:customer-cart-sync";
 
 type CartItem = {
@@ -39,6 +38,7 @@ export function getCartLineId(productId: string, addOns: ProductAddOn[] = [], va
 type CartContextType = {
   items: CartItem[];
   cartLoaded: boolean;
+  cartNotice: string;
   clearCart: () => void;
   addItem: (item: AddCartItem) => void;
   decreaseItem: (productId: string) => void;
@@ -66,19 +66,29 @@ export function CartProvider({
     []
   );
   const [cartLoaded, setCartLoaded] = useState(false);
+  const [cartNotice, setCartNotice] = useState("");
+  const [cartScope, setCartScope] = useState<string | null>(null);
+  const [authRevision, setAuthRevision] = useState(0);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const cartChangedBeforeLoad = useRef(false);
   const skipCartSyncWrite = useRef(false);
 
   useEffect(() => {
+    let cancelled = false;
+    async function loadCart() {
     try {
-      const stored = window.localStorage.getItem(cartStorageKey) ?? window.localStorage.getItem(legacyCartStorageKey);
+      const meResponse = await fetch("/api/me", { cache: "no-store" });
+      const me = meResponse.ok ? await meResponse.json() : null;
+      const scope = me?.authenticated && me.user?.role === "CUSTOMER" && typeof me.user.id === "string"
+        ? `customer:${me.user.id}` : "guest";
+      if (cancelled) return;
+      setCartScope(scope);
+      const storageKey = `${cartStoragePrefix}${scope}`;
+      const stored = window.localStorage.getItem(storageKey);
       const parsed: unknown = stored ? JSON.parse(stored) : [];
-      if (stored && !window.localStorage.getItem(cartStorageKey)) {
-        window.localStorage.setItem(cartStorageKey, stored);
-      }
+      let restoredItems: CartItem[] = [];
       if (Array.isArray(parsed)) {
-        const restoredItems = parsed.filter((item): item is Omit<CartItem, "addOns" | "lineId" | "variant"> & Partial<Pick<CartItem, "addOns" | "lineId" | "variant">> =>
+        restoredItems = parsed.filter((item): item is Omit<CartItem, "addOns" | "lineId" | "variant"> & Partial<Pick<CartItem, "addOns" | "lineId" | "variant">> =>
           item && typeof item.productId === "string" &&
           typeof item.productName === "string" &&
           typeof item.price === "number" &&
@@ -95,21 +105,54 @@ export function CartProvider({
             : null;
           return { ...item, addOns, variant, lineId: getCartLineId(item.productId, addOns, variant?.id ?? null) };
         });
-        setItems((current) =>
-          cartChangedBeforeLoad.current ? current : restoredItems
-        );
       }
+      // Verify persisted products and outlet activation against live server data.
+      if (restoredItems.length) {
+        const response = await fetch("/api/customers/cart-status", {
+          method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
+          body: JSON.stringify({ items: restoredItems.map(({ productId, outletId }) => ({ productId, outletId })) }),
+        });
+        if (cancelled) return;
+        if (response.ok) {
+          const status = await response.json();
+          const unavailable = new Set<string>(status.unavailableProductIds ?? []);
+          if (status.outletActive === false) {
+            restoredItems = [];
+            setCartNotice("This outlet is unavailable. Its saved cart has been cleared.");
+          } else {
+            const filtered = restoredItems.filter((item) => !unavailable.has(item.productId));
+            if (filtered.length !== restoredItems.length) setCartNotice("Some items are no longer available and were removed.");
+            restoredItems = filtered;
+          }
+        }
+      }
+      setItems((current) => cartChangedBeforeLoad.current ? current : restoredItems);
     } catch {
       // Keep the cart usable when browser storage is unavailable or malformed.
     } finally {
-      setCartLoaded(true);
+      if (!cancelled) setCartLoaded(true);
     }
+    }
+    void loadCart();
+    return () => { cancelled = true; };
+  }, [authRevision]);
+
+  useEffect(() => {
+    function refreshCartForAuthChange() {
+      cartChangedBeforeLoad.current = false;
+      setItems([]);
+      setCartLoaded(false);
+      setCartScope(null);
+      setAuthRevision((revision) => revision + 1);
+    }
+    window.addEventListener("qtoo:auth-changed", refreshCartForAuthChange);
+    return () => window.removeEventListener("qtoo:auth-changed", refreshCartForAuthChange);
   }, []);
 
   useEffect(() => {
     function syncCartFromSiblingProvider(event: Event) {
       const detail = (event as CustomEvent<{ source: string; items: CartItem[] }>).detail;
-      if (!detail || detail.source === providerId || !Array.isArray(detail.items)) return;
+      if (!detail || detail.source === providerId || !Array.isArray(detail.items) || detail.scope !== cartScope) return;
 
       if (!cartLoaded) cartChangedBeforeLoad.current = true;
       setItems((current) => {
@@ -121,7 +164,7 @@ export function CartProvider({
 
     window.addEventListener(cartSyncEvent, syncCartFromSiblingProvider);
     return () => window.removeEventListener(cartSyncEvent, syncCartFromSiblingProvider);
-  }, [cartLoaded, providerId]);
+  }, [cartLoaded, providerId, cartScope]);
 
   useEffect(() => {
     if (!cartLoaded) return;
@@ -130,12 +173,13 @@ export function CartProvider({
       return;
     }
     try {
-      window.localStorage.setItem(cartStorageKey, JSON.stringify(items));
+      if (!cartScope) return;
+      window.localStorage.setItem(`${cartStoragePrefix}${cartScope}`, JSON.stringify(items));
     } catch {
       // Cart storage is best-effort when browser storage is unavailable.
     }
-    window.dispatchEvent(new CustomEvent(cartSyncEvent, { detail: { source: providerId, items } }));
-  }, [cartLoaded, items, providerId]);
+    window.dispatchEvent(new CustomEvent(cartSyncEvent, { detail: { source: providerId, items, scope: cartScope } }));
+  }, [cartLoaded, items, providerId, cartScope]);
 
 function openCart() {
   setIsCartOpen(true);
@@ -278,6 +322,7 @@ function clearCart() {
       value={{
         items,
         cartLoaded,
+        cartNotice,
         clearCart,
         addItem,
         decreaseItem,

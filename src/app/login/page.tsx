@@ -109,6 +109,7 @@ export default function LoginPage() {
       }
 
       setUser(data.user);
+      window.dispatchEvent(new Event("qtoo:auth-changed"));
       setMessage(
         `Welcome, ${data.user.name}! Login successful.`
       );

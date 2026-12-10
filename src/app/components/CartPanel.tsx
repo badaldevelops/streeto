@@ -6,6 +6,7 @@ import { useCart } from "./CartProvider";
 export default function CartPanel({ checkoutHref = "/checkout" }: { checkoutHref?: string }) {
   const {
     items,
+    cartNotice,
     addItem,
     decreaseItem,
     cartTotal,
@@ -74,6 +75,7 @@ export default function CartPanel({ checkoutHref = "/checkout" }: { checkoutHref
             <p className="mt-2 max-w-xs text-sm font-medium leading-6 text-gray-500">
               Add something delicious from the menu and it will appear here.
             </p>
+            {cartNotice && <p role="status" className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">{cartNotice}</p>}
 
             <button
               type="button"
