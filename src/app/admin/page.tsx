@@ -18,6 +18,7 @@ type Stats = {
   todaysSales: number;
   onlineOrders: number;
   totalOutlets: number;
+  appDownloads?: { business: number; customer: number };
 };
 
 type BusinessVerificationRequest = {
@@ -411,6 +412,16 @@ export default function AdminPage() {
             </p>
           </div>
 
+        </section>
+
+        <section className="admin-section" aria-labelledby="app-downloads-title">
+          <p className="admin-section-label">App installs</p>
+          <h2 id="app-downloads-title" className="admin-section-title">APK downloads</h2>
+          <p className="admin-section-description">Total download link requests from Qtoo app pages.</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <article className="admin-stat"><p className="admin-stat-label">Qtoo Business</p><p className="admin-stat-value">{stats?.appDownloads?.business ?? 0}</p><p className="admin-stat-description">APK download requests</p></article>
+            <article className="admin-stat"><p className="admin-stat-label">Qtoo Customer</p><p className="admin-stat-value">{stats?.appDownloads?.customer ?? 0}</p><p className="admin-stat-description">APK download requests</p></article>
+          </div>
         </section>
 
         <section className="admin-section" aria-labelledby="food-license-expiry-title">

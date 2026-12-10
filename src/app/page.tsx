@@ -72,6 +72,7 @@ export default function Home() {
                 🏪 Self Receive · 🍽️ Dine In
               </div>
               <InstallQtooButton />
+              <a href="/api/app-downloads/customer" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/35 bg-white/10 px-4 py-3 text-xs font-extrabold text-white backdrop-blur transition hover:bg-white/20 sm:rounded-2xl sm:px-5 sm:py-3.5 sm:text-sm">Download Android app ↓</a>
             </div>
           </div>
 

@@ -80,3 +80,14 @@ next-env.d.ts
 /package-lock.old.json
 /ts-json-test.ts
 /tsconfig-resolved.json
+
+# Customer Android build outputs and private signing material
+/customer-android/android.keystore
+/customer-android/app/build/
+/customer-android/build/
+/customer-android/.gradle/
+/customer-android/local.properties
+/customer-android/*.apk
+/customer-android/*.aab
+/customer-android/*.idsig
+/customer-android-tools/

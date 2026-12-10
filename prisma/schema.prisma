@@ -175,6 +175,12 @@ model PlatformSettings {
   updatedAt       DateTime @updatedAt
 }
 
+model AppDownloadMetric {
+  app       String   @id
+  total     Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
 model Product {
   id             String          @id @default(cuid())
   name           String

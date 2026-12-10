@@ -17,7 +17,7 @@ export default function BusinessAppDownloadPage() {
             <img src="/icon-business.png" alt="" className="h-11 w-11 rounded-xl" />
             <span className="text-lg font-black tracking-tight">Qtoo <span className="text-emerald-800">Business</span></span>
           </a>
-          <a href="/downloads/qtoo-business.apk" download className="rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-800">Download app</a>
+          <a href="/api/app-downloads/business" className="rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-800">Download app</a>
         </div>
       </header>
 
@@ -30,7 +30,7 @@ export default function BusinessAppDownloadPage() {
             <h1 className="mt-6 max-w-3xl text-4xl font-black leading-[1.05] tracking-tight sm:text-6xl">Your business, orders and team—<span className="text-lime-300">in one app.</span></h1>
             <p className="mt-6 max-w-2xl text-base leading-7 text-emerald-50/85 sm:text-lg sm:leading-8">Manage your Qtoo outlet from your Android phone. Sign in with your existing Business account and keep orders moving wherever you are.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <a href="/downloads/qtoo-business.apk" download className="inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-lime-300 px-7 py-4 text-base font-black text-emerald-950 shadow-lg shadow-black/15 transition hover:-translate-y-0.5 hover:bg-lime-200"><span aria-hidden="true">⬇</span> Download Android app</a>
+              <a href="/api/app-downloads/business" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-lime-300 px-7 py-4 text-base font-black text-emerald-950 shadow-lg shadow-black/15 transition hover:-translate-y-0.5 hover:bg-lime-200"><span aria-hidden="true">⬇</span> Download Android app</a>
               <span className="inline-flex min-h-14 items-center justify-center rounded-2xl border border-white/20 bg-white/5 px-6 py-4 text-sm font-bold text-white/85">For Android phones</span>
             </div>
             <p className="mt-4 text-xs font-medium text-emerald-100/70">APK download • Existing account • Order notifications</p>
@@ -60,7 +60,7 @@ export default function BusinessAppDownloadPage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-8">
-        <div className="flex flex-col gap-5 rounded-3xl bg-emerald-900 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-9"><div><h2 className="text-2xl font-black">Ready to manage your outlet?</h2><p className="mt-2 text-sm text-emerald-100">Download Qtoo Business and sign in with your existing account.</p></div><a href="/downloads/qtoo-business.apk" download className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-lime-300 px-5 py-3 text-sm font-black text-emerald-950 hover:bg-lime-200">Download the app</a></div>
+        <div className="flex flex-col gap-5 rounded-3xl bg-emerald-900 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-9"><div><h2 className="text-2xl font-black">Ready to manage your outlet?</h2><p className="mt-2 text-sm text-emerald-100">Download Qtoo Business and sign in with your existing account.</p></div><a href="/api/app-downloads/business" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-lime-300 px-5 py-3 text-sm font-black text-emerald-950 hover:bg-lime-200">Download the app</a></div>
         <p className="mt-5 text-xs leading-5 text-slate-500">Order notifications need Android notification permission and Google Play services. Battery restrictions may delay alerts; Android Force Stop or disabled notifications can stop delivery.</p>
       </section>
 

@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.qtoo.customer",
+      "sha256_cert_fingerprints": [
+        "83:5D:A9:70:B5:37:6C:D0:15:BC:A0:4B:5B:05:0D:6F:84:40:2A:E2:5D:18:A1:A0:C4:41:39:17:68:A3:73:C2"
+      ]
+    }
+  }
+]

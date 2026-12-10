@@ -33,7 +33,7 @@ export async function GET() {
 
     const todayOrderFilter = { createdAt: { gte: startOfToday, lte: endOfToday } };
     const dbStartedAt = performance.now();
-    const [todayOrderCount, sales, onlineOrders, offlineOrders, totalOutlets] = await Promise.all([
+    const [todayOrderCount, sales, onlineOrders, offlineOrders, totalOutlets, appDownloads] = await Promise.all([
       prisma.order.count({ where: todayOrderFilter }),
       prisma.order.aggregate({ where: todayOrderFilter, _sum: { total: true } }),
       prisma.payment.count({
@@ -45,6 +45,10 @@ export async function GET() {
       }),
       prisma.order.count({ where: { ...todayOrderFilter, type: "COUNTER" } }),
       prisma.outlet.count(),
+      prisma.appDownloadMetric.findMany({
+        where: { app: { in: ["business", "customer"] } },
+        select: { app: true, total: true },
+      }),
     ]);
     const dbDuration = performance.now() - dbStartedAt;
 
@@ -56,6 +60,10 @@ export async function GET() {
         onlineOrders,
         offlineOrders,
         totalOutlets,
+        appDownloads: {
+          business: appDownloads.find((metric) => metric.app === "business")?.total ?? 0,
+          customer: appDownloads.find((metric) => metric.app === "customer")?.total ?? 0,
+        },
       },
     }, { headers: { "Cache-Control": "private, no-store", "Server-Timing": `db;dur=${dbDuration.toFixed(1)}, total;dur=${(performance.now() - startedAt).toFixed(1)}` } });
   } catch (error) {
