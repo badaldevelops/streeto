@@ -8,7 +8,11 @@ type User = {
   role: string;
 };
 
-export default function CustomerStatus() {
+export default function CustomerStatus({
+  redirectBusinessRoles = true,
+}: {
+  redirectBusinessRoles?: boolean;
+}) {
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(true);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -45,11 +49,19 @@ export default function CustomerStatus() {
         if (data.authenticated) {
           const role = data.user?.role;
           if (role === "SUPER_ADMIN") {
-            window.location.replace("https://admin.qtoo.in/admin");
+            if (redirectBusinessRoles) {
+              window.location.replace("https://admin.qtoo.in/admin");
+            } else {
+              setUser(null);
+            }
             return;
           }
           if (role === "BUSINESS_ADMIN") {
-            window.location.replace("https://business.qtoo.in/business-admin");
+            if (redirectBusinessRoles) {
+              window.location.replace("https://business.qtoo.in/business-admin");
+            } else {
+              setUser(null);
+            }
             return;
           }
           if (role === "DELIVERY_STAFF") {
@@ -66,7 +78,7 @@ export default function CustomerStatus() {
     }
 
     checkSession();
-  }, []);
+  }, [redirectBusinessRoles]);
 
   async function handleLogout() {
     setAccountOpen(false);

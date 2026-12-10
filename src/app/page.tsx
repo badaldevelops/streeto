@@ -32,7 +32,7 @@ export default function Home() {
      
            
 
-            <CustomerStatus />
+            <CustomerStatus redirectBusinessRoles={false} />
             <CartButton />
           </div>
         </div>
