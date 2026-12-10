@@ -23,7 +23,7 @@ await copy("globals.css");
 if (app === "customer") {
   await copy("layout.tsx");
   await copy("api");
-  for (const route of ["page.tsx", "error.tsx", "business", "business-app", "checkout", "delivery", "forgot-password", "login", "my-orders", "profile", "register", "reset-password", "support", "privacy", "refunds", "terms"]) {
+  for (const route of ["page.tsx", "error.tsx", "robots.ts", "sitemap.ts", "business", "business-app", "checkout", "delivery", "forgot-password", "login", "my-orders", "profile", "register", "reset-password", "support", "privacy", "refunds", "terms"]) {
     try { await copy(route); } catch (error) { if (error.code !== "ENOENT") throw error; }
   }
 } else {
@@ -41,7 +41,7 @@ if (app === "customer") {
     for (const route of ["privacy", "terms", "support"]) await copy(route);
   }
   const publicRootPage = app === "business"
-    ? 'export { default, metadata } from "./business-app/page";\n'
+    ? 'import type { Metadata } from "next"; import BusinessHome, { metadata as businessMetadata } from "./business-app/page"; export const metadata: Metadata = { ...businessMetadata, alternates: { canonical: "https://business.qtoo.in/" } }; export default BusinessHome;\n'
     : rootPage;
   await writeFile(path.join(appDir, "page.tsx"), publicRootPage);
   const routeSet = app === "business"

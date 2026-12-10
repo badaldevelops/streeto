@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 
@@ -10,6 +11,9 @@ import CustomerStatus from "./components/CustomerStatus";
 import QtooWordmark from "./components/QtooWordmark";
 import InstallQtooButton from "./components/InstallQtooButton";
 
+export const metadata: Metadata = {
+  alternates: { canonical: "https://qtoo.in/" },
+};
 
 export default function Home() {
   return (
